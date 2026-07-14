@@ -62,3 +62,18 @@ unformatted (reflowing a Shift-JIS comment can shift a `0x5C` second byte to a
 line position that breaks the `g++` parse).
 
 If you add a **new** source file, author it in UTF-8 and format it.
+
+## Ignoring the reformat in `git blame`
+
+The initial reformat and UTF-8 transcode touched many lines mechanically
+without changing their meaning. Those commits are listed in
+[`.git-blame-ignore-revs`](../.git-blame-ignore-revs) so `git blame` skips them
+and attributes each line to the commit that last changed its *content*.
+
+Enable it once per clone:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+GitHub applies this file automatically in its blame view.

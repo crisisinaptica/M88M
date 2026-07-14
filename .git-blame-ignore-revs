@@ -1,0 +1,15 @@
+# Mechanical, whole-file churn — skip these in `git blame` so line history
+# points at the commit that last changed the *content*, not the reformat/transcode.
+#
+# Enable locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# (GitHub honors this file automatically.)
+
+# Reformat UTF-8 source files with clang-format
+112d93f9388c6205326d0b123b73b64c4f2c8767
+
+# Transcode Shift-JIS sources to UTF-8 and format where safe
+3ab23030ff5150e6a6fad1bd04a0c9b99cd81ffe
+
+# Transcode docs/ Shift-JIS text files to UTF-8
+97416da0b0b6a7a55d0a80e1d1c3f380c6ac9b18
