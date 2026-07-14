@@ -1,0 +1,10 @@
+# clang-format config for M88M.
+# Active development is the raylib frontend (src/raylib/). This base keeps that
+# code tidy. NOTE: legacy files (src/win32/, some src/pc88 & src/devices files)
+# use mixed tab/space style — running clang-format over them will produce large
+# reformatting diffs, so format deliberately, not wholesale.
+BasedOnStyle: Google
+IndentWidth: 2
+ColumnLimit: 100
+DerivePointerAlignment: false
+PointerAlignment: Left
