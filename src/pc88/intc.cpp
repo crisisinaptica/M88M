@@ -2,172 +2,144 @@
 //	PC-8801 emulator
 //	Copyright (C) cisc 1999.
 // ---------------------------------------------------------------------------
-//	Š„‚è‚İƒRƒ“ƒgƒ[ƒ‰ü‚è(ƒÊPD8214)
+//	å‰²ã‚Šè¾¼ã¿ã‚³ãƒ³ãƒˆãƒ­ãƒ¼ãƒ©å‘¨ã‚Š(Î¼PD8214)
 // ---------------------------------------------------------------------------
 //	$Id: intc.cpp,v 1.15 2000/06/22 16:22:18 cisc Exp $
 
-#include "headers.h"
-#include "misc.h"
 #include "pc88/intc.h"
 
-//#define LOGNAME "intc"
+#include "headers.h"
+#include "misc.h"
+
+// #define LOGNAME "intc"
 #include "diag.h"
 
 using namespace PC8801;
 
 // ---------------------------------------------------------------------------
-//	\’z”j‰ó
+//	æ§‹ç¯‰ç ´å£Š
 //
-INTC::INTC(const ID& id)
-: Device(id)
-{
-}
+INTC::INTC(const ID& id) : Device(id) {}
 
-INTC::~INTC()
-{
-}
+INTC::~INTC() {}
 
 // ---------------------------------------------------------------------------
 //	Init
 //
-bool INTC::Init(IOBus* b, uint ip, uint ipbase)
-{
-	bus = b;
-	irqport = ip;
-	iportbase = ipbase;
-	Reset();
-	return true;
+bool INTC::Init(IOBus* b, uint ip, uint ipbase) {
+  bus = b;
+  irqport = ip;
+  iportbase = ipbase;
+  Reset();
+  return true;
 }
 
 // ---------------------------------------------------------------------------
-//	Š„‚è‚İó‹µ‚ÌXV
+//	å‰²ã‚Šè¾¼ã¿çŠ¶æ³ã®æ›´æ–°
 //
-inline void INTC::IRQ(bool flag)
-{
-	bus->Out(irqport, flag);
-	LOG1("irq(%d)\n", flag);
+inline void INTC::IRQ(bool flag) {
+  bus->Out(irqport, flag);
+  LOG1("irq(%d)\n", flag);
 }
 
 // ---------------------------------------------------------------------------
 //	Reset
 //
-void IOCALL INTC::Reset(uint, uint)
-{
-	stat.irq = stat.mask = stat.mask2 = 0;
-	IRQ(false);
+void IOCALL INTC::Reset(uint, uint) {
+  stat.irq = stat.mask = stat.mask2 = 0;
+  IRQ(false);
 }
 
 // ---------------------------------------------------------------------------
-//	Š„‚è‚İ—v¿
+//	å‰²ã‚Šè¾¼ã¿è¦è«‹
 //
-void IOCALL INTC::Request(uint port, uint en)
-{
-	uint bit = 1 << (port - iportbase);
-	if (en)
-	{
-		bit &= stat.mask2;
-		// request
-		LOG2("INT%d REQ - %s :", port-iportbase, bit ? (bit & stat.mask ? "accept" : "denied") : "discarded");
-		if (!(stat.irq & bit))
-		{
-			stat.irq |= bit;
-			IRQ((stat.irq & stat.mask & stat.mask2) != 0);
-		}
-		else
-			LOG0("\n");
-	}
-	else
-	{
-		// cancel
-		if (stat.irq & bit)
-		{
-			stat.irq &= ~bit;
-			IRQ((stat.irq & stat.mask & stat.mask2) != 0);
-		}
-	}
+void IOCALL INTC::Request(uint port, uint en) {
+  uint bit = 1 << (port - iportbase);
+  if (en) {
+    bit &= stat.mask2;
+    // request
+    LOG2("INT%d REQ - %s :", port - iportbase,
+         bit ? (bit & stat.mask ? "accept" : "denied") : "discarded");
+    if (!(stat.irq & bit)) {
+      stat.irq |= bit;
+      IRQ((stat.irq & stat.mask & stat.mask2) != 0);
+    } else
+      LOG0("\n");
+  } else {
+    // cancel
+    if (stat.irq & bit) {
+      stat.irq &= ~bit;
+      IRQ((stat.irq & stat.mask & stat.mask2) != 0);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	CPU ‚ªŠ„‚è‚İ‚ğó‚¯æ‚Á‚½
+//	CPU ãŒå‰²ã‚Šè¾¼ã¿ã‚’å—ã‘å–ã£ãŸ
 //
-uint IOCALL INTC::IntAck(uint)
-{
-	uint ai = stat.irq & stat.mask & stat.mask2;
-	for (int i=0; i<8; i++, ai>>=1)
-	{
-		if (ai & 1)
-		{
-			stat.irq &= ~(1 << i);
-			stat.mask = 0;
-			LOG1("INT%d ACK  : ", i);
-			IRQ(false);
-		
-			return i * 2;
-		}
-	}
-	return 0;
+uint IOCALL INTC::IntAck(uint) {
+  uint ai = stat.irq & stat.mask & stat.mask2;
+  for (int i = 0; i < 8; i++, ai >>= 1) {
+    if (ai & 1) {
+      stat.irq &= ~(1 << i);
+      stat.mask = 0;
+      LOG1("INT%d ACK  : ", i);
+      IRQ(false);
+
+      return i * 2;
+    }
+  }
+  return 0;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒ}ƒXƒNİ’è(porte6)
-//	
-void IOCALL INTC::SetMask(uint, uint data)
-{
-	static const int8 table[8] = { ~7, ~3, ~5, ~1, ~6, ~2, ~4, ~0 };
-	stat.mask2 = table[data & 7];
-	stat.irq &= stat.mask2;
-	LOG2("p[e6] = %.2x (%.2x) : ", data, stat.mask2);
-	IRQ((stat.irq & stat.mask & stat.mask2) != 0);
-}
-
-// ---------------------------------------------------------------------------
-//	ƒŒƒWƒXƒ^İ’è(porte4)
+//	ãƒã‚¹ã‚¯è¨­å®š(porte6)
 //
-void IOCALL INTC::SetRegister(uint, uint data)
-{
-	stat.mask = ~(-1 << Min(8, data));
-//	mode = (data & 7) != 0;
-	LOG1("p[e4] = %.2x  : ", data);
-	IRQ((stat.irq & stat.mask & stat.mask2) != 0);
+void IOCALL INTC::SetMask(uint, uint data) {
+  static const int8 table[8] = {~7, ~3, ~5, ~1, ~6, ~2, ~4, ~0};
+  stat.mask2 = table[data & 7];
+  stat.irq &= stat.mask2;
+  LOG2("p[e6] = %.2x (%.2x) : ", data, stat.mask2);
+  IRQ((stat.irq & stat.mask & stat.mask2) != 0);
 }
 
 // ---------------------------------------------------------------------------
-//	ó‘Ô•Û‘¶
+//	ãƒ¬ã‚¸ã‚¹ã‚¿è¨­å®š(porte4)
 //
-uint IFCALL INTC::GetStatusSize()
-{
-	return sizeof(Status);
+void IOCALL INTC::SetRegister(uint, uint data) {
+  stat.mask = ~(-1 << Min(8, data));
+  //	mode = (data & 7) != 0;
+  LOG1("p[e4] = %.2x  : ", data);
+  IRQ((stat.irq & stat.mask & stat.mask2) != 0);
 }
 
-bool IFCALL INTC::SaveStatus(uint8* s)
-{
-	*(Status*)s = stat;
-	return true;
+// ---------------------------------------------------------------------------
+//	çŠ¶æ…‹ä¿å­˜
+//
+uint IFCALL INTC::GetStatusSize() { return sizeof(Status); }
+
+bool IFCALL INTC::SaveStatus(uint8* s) {
+  *(Status*)s = stat;
+  return true;
 }
 
-bool IFCALL INTC::LoadStatus(const uint8* s)
-{
-	stat = *(const Status*) s;
-	return true;
+bool IFCALL INTC::LoadStatus(const uint8* s) {
+  stat = *(const Status*)s;
+  return true;
 }
 
 // ---------------------------------------------------------------------------
 //	device description
 //
-const Device::Descriptor INTC::descriptor =
-{
-	INTC::indef, INTC::outdef
+const Device::Descriptor INTC::descriptor = {INTC::indef, INTC::outdef};
+
+const Device::OutFuncPtr INTC::outdef[] = {
+    STATIC_CAST(Device::OutFuncPtr, &INTC::Reset),
+    STATIC_CAST(Device::OutFuncPtr, &INTC::Request),
+    STATIC_CAST(Device::OutFuncPtr, &INTC::SetMask),
+    STATIC_CAST(Device::OutFuncPtr, &INTC::SetRegister),
 };
 
-const Device::OutFuncPtr INTC::outdef[] = 
-{
-	STATIC_CAST(Device::OutFuncPtr, &INTC::Reset),
-	STATIC_CAST(Device::OutFuncPtr, &INTC::Request),
-	STATIC_CAST(Device::OutFuncPtr, &INTC::SetMask),
-	STATIC_CAST(Device::OutFuncPtr, &INTC::SetRegister),
-};
-
-const Device::InFuncPtr INTC::indef[] = 
-{
-	STATIC_CAST(Device::InFuncPtr, &INTC::IntAck),
+const Device::InFuncPtr INTC::indef[] = {
+    STATIC_CAST(Device::InFuncPtr, &INTC::IntAck),
 };

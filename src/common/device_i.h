@@ -12,428 +12,370 @@
 //	MemoryBus inline funcitions
 
 // ---------------------------------------------------------------------------
-//	ƒoƒ“ƒN‘‚«‚İ‚Éƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
+//	ãƒãƒ³ã‚¯æ›¸ãè¾¼ã¿ã«ãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
 //
-inline void MemoryBus::SetWriteMemory(uint addr, void* ptr)
-{
-	assert((uint(ptr) & idbit) == 0 && (addr & pagemask) == 0);
-	pages[addr >> pagebits].write = ptr;
+inline void MemoryBus::SetWriteMemory(uint addr, void* ptr) {
+  assert((uint(ptr) & idbit) == 0 && (addr & pagemask) == 0);
+  pages[addr >> pagebits].write = ptr;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒoƒ“ƒN“Ç‚İ‚İ‚Éƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
+//	ãƒãƒ³ã‚¯èª­ã¿è¾¼ã¿ã«ãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
 //
-inline void MemoryBus::SetReadMemory(uint addr, void* ptr)
-{
-	assert((uint(ptr) & idbit) == 0 && (addr & pagemask) == 0);
-	pages[addr >> pagebits].read = ptr;
+inline void MemoryBus::SetReadMemory(uint addr, void* ptr) {
+  assert((uint(ptr) & idbit) == 0 && (addr & pagemask) == 0);
+  pages[addr >> pagebits].read = ptr;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒoƒ“ƒN“Ç‚İ‘‚«‚Éƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
+//	ãƒãƒ³ã‚¯èª­ã¿æ›¸ãã«ãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
 //
-inline void MemoryBus::SetMemory(uint addr, void* ptr)
-{
-	assert((uint(ptr) & idbit) == 0 && (addr & pagemask) == 0);
-	Page* page = &pages[addr >> pagebits];
-	page->read = ptr;
-	page->write = ptr;
+inline void MemoryBus::SetMemory(uint addr, void* ptr) {
+  assert((uint(ptr) & idbit) == 0 && (addr & pagemask) == 0);
+  Page* page = &pages[addr >> pagebits];
+  page->read = ptr;
+  page->write = ptr;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒoƒ“ƒN“Ç‚İ‘‚«‚ÉŠÖ”‚ğŠ„‚è“–‚Ä‚é
+//	ãƒãƒ³ã‚¯èª­ã¿æ›¸ãã«é–¢æ•°ã‚’å‰²ã‚Šå½“ã¦ã‚‹
 //
-inline void MemoryBus::SetFunc(uint addr, void* inst, ReadFuncPtr rd, WriteFuncPtr wr)
-{
-	assert((addr & pagemask) == 0);
-	assert((intpointer(rd) & idbit) == 0 && (intpointer(wr) & idbit) == 0);
-	Page* page = &pages[addr >> pagebits];
-	page->read = (void*) (intpointer(rd) | idbit);
-	page->write = (void*) (intpointer(wr) | idbit);
-	page->inst = inst;
+inline void MemoryBus::SetFunc(uint addr, void* inst, ReadFuncPtr rd, WriteFuncPtr wr) {
+  assert((addr & pagemask) == 0);
+  assert((intpointer(rd) & idbit) == 0 && (intpointer(wr) & idbit) == 0);
+  Page* page = &pages[addr >> pagebits];
+  page->read = (void*)(intpointer(rd) | idbit);
+  page->write = (void*)(intpointer(wr) | idbit);
+  page->inst = inst;
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN‘‚«‚İ‚É˜A‘±‚µ‚½ƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
-//	npages ‚ÍŒÅ’è‚Ì•û‚ªD‚Ü‚µ‚¢‚©‚à
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯æ›¸ãè¾¼ã¿ã«é€£ç¶šã—ãŸãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
+//	npages ã¯å›ºå®šã®æ–¹ãŒå¥½ã¾ã—ã„ã‹ã‚‚
 //
-inline void MemoryBus::SetWriteMemorys(uint addr, uint length, uint8* ptr)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((uint(ptr) & idbit) == 0);
-	
-	Page* page = pages + (addr >> pagebits);
-	int npages = length >> pagebits;
+inline void MemoryBus::SetWriteMemorys(uint addr, uint length, uint8* ptr) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((uint(ptr) & idbit) == 0);
 
-	if (!(npages & 3) || npages >= 16)
-	{
-		for (int i=npages & 3; i>0; i--)
-		{
-			(page++)->write = ptr;
-			ptr += 1 << pagebits;
-		}
-		for (npages>>=2; npages>0; npages--)
-		{
-			page[0].write = ptr;
-			page[1].write = ptr + (1 << pagebits);
-			page[2].write = ptr + (2 << pagebits);
-			page[3].write = ptr + (3 << pagebits);
-			page += 4;
-			ptr  += 4 << pagebits;
-		}
-	}
-	else
-	{
-		for (; npages>0; npages--)
-		{
-			(page++)->write = ptr;
-			ptr += 1 << pagebits;
-		}
-	}
+  Page* page = pages + (addr >> pagebits);
+  int npages = length >> pagebits;
+
+  if (!(npages & 3) || npages >= 16) {
+    for (int i = npages & 3; i > 0; i--) {
+      (page++)->write = ptr;
+      ptr += 1 << pagebits;
+    }
+    for (npages >>= 2; npages > 0; npages--) {
+      page[0].write = ptr;
+      page[1].write = ptr + (1 << pagebits);
+      page[2].write = ptr + (2 << pagebits);
+      page[3].write = ptr + (3 << pagebits);
+      page += 4;
+      ptr += 4 << pagebits;
+    }
+  } else {
+    for (; npages > 0; npages--) {
+      (page++)->write = ptr;
+      ptr += 1 << pagebits;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN‘‚«‚İ‚É˜A‘±‚µ‚½ƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
-//	Š—LÒƒ`ƒFƒbƒN•t‚«
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯æ›¸ãè¾¼ã¿ã«é€£ç¶šã—ãŸãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
+//	æ‰€æœ‰è€…ãƒã‚§ãƒƒã‚¯ä»˜ã
 //
-inline void MemoryBus::SetWriteMemorys2(uint addr, uint length, uint8* ptr, void* inst)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((uint(ptr) & idbit) == 0);
-	
-	Page* page = pages + (addr >> pagebits);
-	Owner* owner = owners + (addr >> pagebits);
-	int npages = length >> pagebits;
+inline void MemoryBus::SetWriteMemorys2(uint addr, uint length, uint8* ptr, void* inst) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((uint(ptr) & idbit) == 0);
 
-	for (; npages>0; npages--)
-	{
-		if (owner->write == inst)
-			page->write = ptr;
-		owner++, page++;
-		ptr += 1 << pagebits;
-	}
+  Page* page = pages + (addr >> pagebits);
+  Owner* owner = owners + (addr >> pagebits);
+  int npages = length >> pagebits;
+
+  for (; npages > 0; npages--) {
+    if (owner->write == inst) page->write = ptr;
+    owner++, page++;
+    ptr += 1 << pagebits;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN“Ç‚İ‚İ‚É˜A‘±‚µ‚½ƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
-//	npages ‚ÍŒÅ’è‚Ì•û‚ªD‚Ü‚µ‚¢‚©‚à
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯èª­ã¿è¾¼ã¿ã«é€£ç¶šã—ãŸãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
+//	npages ã¯å›ºå®šã®æ–¹ãŒå¥½ã¾ã—ã„ã‹ã‚‚
 //
-inline void MemoryBus::SetReadMemorys(uint addr, uint length, uint8* ptr)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((uint(ptr) & idbit) == 0);
-	
-	Page* page = pages + (addr >> pagebits);
-	uint npages = length >> pagebits;
+inline void MemoryBus::SetReadMemorys(uint addr, uint length, uint8* ptr) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((uint(ptr) & idbit) == 0);
 
-	if (!(npages & 3) || npages >= 16)
-	{
-		for (int i=npages & 3; i>0; i--)
-		{
-			(page++)->read = ptr;
-			ptr += 1 << pagebits;
-		}
-		for (npages>>=2; npages>0; npages--)
-		{
-			page[0].read = ptr;
-			page[1].read = ptr + (1 << pagebits);
-			page[2].read = ptr + (2 << pagebits);
-			page[3].read = ptr + (3 << pagebits);
-			page += 4;
-			ptr  += 4 << pagebits;
-		}
-	}
-	else
-	{
-		for (; npages>0; npages--)
-		{
-			(page++)->read = ptr;
-			ptr += 1 << pagebits;
-		}
-	}
+  Page* page = pages + (addr >> pagebits);
+  uint npages = length >> pagebits;
+
+  if (!(npages & 3) || npages >= 16) {
+    for (int i = npages & 3; i > 0; i--) {
+      (page++)->read = ptr;
+      ptr += 1 << pagebits;
+    }
+    for (npages >>= 2; npages > 0; npages--) {
+      page[0].read = ptr;
+      page[1].read = ptr + (1 << pagebits);
+      page[2].read = ptr + (2 << pagebits);
+      page[3].read = ptr + (3 << pagebits);
+      page += 4;
+      ptr += 4 << pagebits;
+    }
+  } else {
+    for (; npages > 0; npages--) {
+      (page++)->read = ptr;
+      ptr += 1 << pagebits;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN“Ç‚İ‚İ‚É˜A‘±‚µ‚½ƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
-//	npages ‚ÍŒÅ’è‚Ì•û‚ªD‚Ü‚µ‚¢‚©‚à
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯èª­ã¿è¾¼ã¿ã«é€£ç¶šã—ãŸãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
+//	npages ã¯å›ºå®šã®æ–¹ãŒå¥½ã¾ã—ã„ã‹ã‚‚
 //
-inline void MemoryBus::SetReadMemorys2(uint addr, uint length, uint8* ptr, void* inst)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((uint(ptr) & idbit) == 0);
-	
-	Page* page = pages + (addr >> pagebits);
-	Owner* owner = owners + (addr >> pagebits);
-	uint npages = length >> pagebits;
+inline void MemoryBus::SetReadMemorys2(uint addr, uint length, uint8* ptr, void* inst) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((uint(ptr) & idbit) == 0);
 
-	for (; npages>0; npages--)
-	{
-		if (owner->read == inst)
-			page->read = ptr;
-		owner++, page++;
-		ptr += 1 << pagebits;
-	}
+  Page* page = pages + (addr >> pagebits);
+  Owner* owner = owners + (addr >> pagebits);
+  uint npages = length >> pagebits;
+
+  for (; npages > 0; npages--) {
+    if (owner->read == inst) page->read = ptr;
+    owner++, page++;
+    ptr += 1 << pagebits;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN“Ç‚İ‘‚«‚É˜A‘±‚µ‚½ƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
-//	npages ‚ÍŒÅ’è‚Ì•û‚ªD‚Ü‚µ‚¢‚©‚à
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯èª­ã¿æ›¸ãã«é€£ç¶šã—ãŸãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
+//	npages ã¯å›ºå®šã®æ–¹ãŒå¥½ã¾ã—ã„ã‹ã‚‚
 //
-inline void MemoryBus::SetMemorys(uint addr, uint length, uint8* ptr)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((uint(ptr) & idbit) == 0);
-	
-	Page* page = pages + (addr >> pagebits);
-	uint npages = length >> pagebits;
+inline void MemoryBus::SetMemorys(uint addr, uint length, uint8* ptr) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((uint(ptr) & idbit) == 0);
 
-	if (!(npages & 3) || npages >= 16)
-	{
-		for (int i=npages & 3; i>0; i--)
-		{
-			page->read = ptr;
-			page->write = ptr;
-			page++;
-			ptr += 1 << pagebits;
-		}
-		for (npages>>=2; npages>0; npages--)
-		{
-			page[0].read = page[0].write = ptr;
-			page[1].read = page[1].write = ptr + (1 << pagebits);
-			page[2].read = page[2].write = ptr + (2 << pagebits);
-			page[3].read = page[3].write = ptr + (3 << pagebits);
-			page += 4;
-			ptr  += 4 << pagebits;
-		}
-	}
-	else
-	{
-		for (; npages>0; npages--)
-		{
-			page->read = ptr;
-			page->write = ptr;
-			page++;
-			ptr += 1 << pagebits;
-		}
-	}
+  Page* page = pages + (addr >> pagebits);
+  uint npages = length >> pagebits;
+
+  if (!(npages & 3) || npages >= 16) {
+    for (int i = npages & 3; i > 0; i--) {
+      page->read = ptr;
+      page->write = ptr;
+      page++;
+      ptr += 1 << pagebits;
+    }
+    for (npages >>= 2; npages > 0; npages--) {
+      page[0].read = page[0].write = ptr;
+      page[1].read = page[1].write = ptr + (1 << pagebits);
+      page[2].read = page[2].write = ptr + (2 << pagebits);
+      page[3].read = page[3].write = ptr + (3 << pagebits);
+      page += 4;
+      ptr += 4 << pagebits;
+    }
+  } else {
+    for (; npages > 0; npages--) {
+      page->read = ptr;
+      page->write = ptr;
+      page++;
+      ptr += 1 << pagebits;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN“Ç‚İ‘‚«‚É˜A‘±‚µ‚½ƒƒ‚ƒŠ‚ğŠ„‚è“–‚Ä‚é
-//	npages ‚ÍŒÅ’è‚Ì•û‚ªD‚Ü‚µ‚¢‚©‚à
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯èª­ã¿æ›¸ãã«é€£ç¶šã—ãŸãƒ¡ãƒ¢ãƒªã‚’å‰²ã‚Šå½“ã¦ã‚‹
+//	npages ã¯å›ºå®šã®æ–¹ãŒå¥½ã¾ã—ã„ã‹ã‚‚
 //
-inline void MemoryBus::SetMemorys2(uint addr, uint length, uint8* ptr, void* inst)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((uint(ptr) & idbit) == 0);
-	
-	Page* page = pages + (addr >> pagebits);
-	Owner* owner = owners + (addr >> pagebits);
-	uint npages = length >> pagebits;
+inline void MemoryBus::SetMemorys2(uint addr, uint length, uint8* ptr, void* inst) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((uint(ptr) & idbit) == 0);
 
-	for (; npages>0; npages--)
-	{
-		if (owner->read == inst)
-			page->read = ptr;
-		if (owner->write == inst)
-			page->write = ptr;
-		owner++; page++;
-		ptr += 1 << pagebits;
-	}
+  Page* page = pages + (addr >> pagebits);
+  Owner* owner = owners + (addr >> pagebits);
+  uint npages = length >> pagebits;
+
+  for (; npages > 0; npages--) {
+    if (owner->read == inst) page->read = ptr;
+    if (owner->write == inst) page->write = ptr;
+    owner++;
+    page++;
+    ptr += 1 << pagebits;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN“Ç‚İ‘‚«‚ÉŠÖ”‚ğŠ„‚è“–‚Ä‚é
-//	npages ‚ÍŒÅ’è‚Ì•û‚ªD‚Ü‚µ‚¢‚©‚à
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯èª­ã¿æ›¸ãã«é–¢æ•°ã‚’å‰²ã‚Šå½“ã¦ã‚‹
+//	npages ã¯å›ºå®šã®æ–¹ãŒå¥½ã¾ã—ã„ã‹ã‚‚
 //
-inline void MemoryBus::SetFuncs(uint addr, uint length, void* inst, ReadFuncPtr rd, WriteFuncPtr wr)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((intpointer(rd) & idbit) == 0 && (intpointer(wr) & idbit) == 0);
-	
-	void* r = (void*) (intpointer(rd) | idbit);
-	void* w = (void*) (intpointer(wr) | idbit);
-	
-	Page* page = pages + (addr >> pagebits);
-	uint npages = length >> pagebits;
-	
-	if (!(npages & 3) || npages >= 16)
-	{
-		for (int i=npages & 3; i>0; i--)
-		{
-			page->read = r;
-			page->write = w;
-			page->inst = inst;
-			page++;
-		}
-		for (npages>>=2; npages>0; npages--)
-		{
-			page[0].read = r; page[0].write = w; page[0].inst = inst;
-			page[1].read = r; page[1].write = w; page[1].inst = inst;
-			page[2].read = r; page[2].write = w; page[2].inst = inst;
-			page[3].read = r; page[3].write = w; page[3].inst = inst;
-			page += 4;
-		}
-	}
-	else
-	{
-		for (; npages>0; npages--)
-		{
-			page->read = r;
-			page->write = w;
-			page->inst = inst;
-			page++;
-		}
-	}
+inline void MemoryBus::SetFuncs(uint addr, uint length, void* inst, ReadFuncPtr rd,
+                                WriteFuncPtr wr) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((intpointer(rd) & idbit) == 0 && (intpointer(wr) & idbit) == 0);
+
+  void* r = (void*)(intpointer(rd) | idbit);
+  void* w = (void*)(intpointer(wr) | idbit);
+
+  Page* page = pages + (addr >> pagebits);
+  uint npages = length >> pagebits;
+
+  if (!(npages & 3) || npages >= 16) {
+    for (int i = npages & 3; i > 0; i--) {
+      page->read = r;
+      page->write = w;
+      page->inst = inst;
+      page++;
+    }
+    for (npages >>= 2; npages > 0; npages--) {
+      page[0].read = r;
+      page[0].write = w;
+      page[0].inst = inst;
+      page[1].read = r;
+      page[1].write = w;
+      page[1].inst = inst;
+      page[2].read = r;
+      page[2].write = w;
+      page[2].inst = inst;
+      page[3].read = r;
+      page[3].write = w;
+      page[3].inst = inst;
+      page += 4;
+    }
+  } else {
+    for (; npages > 0; npages--) {
+      page->read = r;
+      page->write = w;
+      page->inst = inst;
+      page++;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN“Ç‚İ‘‚«‚ÉŠÖ”‚ğŠ„‚è“–‚Ä‚é
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯èª­ã¿æ›¸ãã«é–¢æ•°ã‚’å‰²ã‚Šå½“ã¦ã‚‹
 //
-inline void MemoryBus::SetFuncs2(uint addr, uint length, void* inst, ReadFuncPtr rd, WriteFuncPtr wr)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	assert((intpointer(rd) & idbit) == 0 && (intpointer(wr) & idbit) == 0);
-	
-	void* r = (void*) (intpointer(rd) | idbit);
-	void* w = (void*) (intpointer(wr) | idbit);
-	
-	Page* page = pages + (addr >> pagebits);
-	Owner* owner = owners + (addr >> pagebits);
-	uint npages = length >> pagebits;
-	
-	for (; npages>0; npages--)
-	{
-		if (owner->read == inst)
-		{
-			page->read = r;
-			if (owner->write == inst)
-				page->write = w;
-			page->inst = inst;
-		}
-		else if (owner->write == inst)
-		{
-			page->write = w;
-			page->inst = inst;
-		}
-		page++; owner++;
-	}
+inline void MemoryBus::SetFuncs2(uint addr, uint length, void* inst, ReadFuncPtr rd,
+                                 WriteFuncPtr wr) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+  assert((intpointer(rd) & idbit) == 0 && (intpointer(wr) & idbit) == 0);
+
+  void* r = (void*)(intpointer(rd) | idbit);
+  void* w = (void*)(intpointer(wr) | idbit);
+
+  Page* page = pages + (addr >> pagebits);
+  Owner* owner = owners + (addr >> pagebits);
+  uint npages = length >> pagebits;
+
+  for (; npages > 0; npages--) {
+    if (owner->read == inst) {
+      page->read = r;
+      if (owner->write == inst) page->write = w;
+      page->inst = inst;
+    } else if (owner->write == inst) {
+      page->write = w;
+      page->inst = inst;
+    }
+    page++;
+    owner++;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	ƒoƒ“ƒNƒAƒNƒZƒX‚ÌƒEƒFƒCƒg‚ğİ’è‚·‚é
+//	ãƒãƒ³ã‚¯ã‚¢ã‚¯ã‚»ã‚¹ã®ã‚¦ã‚§ã‚¤ãƒˆã‚’è¨­å®šã™ã‚‹
 //
-inline void MemoryBus::SetWait(uint addr, uint wait)
-{
-	pages[addr >> pagebits].wait = wait;
+inline void MemoryBus::SetWait(uint addr, uint wait) { pages[addr >> pagebits].wait = wait; }
+
+// ---------------------------------------------------------------------------
+//	è¤‡æ•°ã®ãƒãƒ³ã‚¯ã«å¯¾ã™ã‚‹ã‚¦ã‚§ã‚¤ãƒˆã‚’è¨­å®šã™ã‚‹
+//	npages ã¯å›ºå®šã®æ–¹ãŒå¥½ã¾ã—ã„ã‹ã‚‚
+//
+inline void MemoryBus::SetWaits(uint addr, uint length, uint wait) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
+
+  Page* page = pages + (addr >> pagebits);
+  int npages = length >> pagebits;
+
+  if (!(npages & 3) || npages >= 16) {
+    for (int i = npages & 3; i > 0; i--) (page++)->wait = wait;
+
+    for (npages >>= 2; npages > 0; npages--) {
+      page[0].wait = wait;
+      page[1].wait = wait;
+      page[2].wait = wait;
+      page[3].wait = wait;
+      page += 4;
+    }
+  } else {
+    for (; npages > 0; npages--) (page++)->wait = wait;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	•¡”‚Ìƒoƒ“ƒN‚É‘Î‚·‚éƒEƒFƒCƒg‚ğİ’è‚·‚é
-//	npages ‚ÍŒÅ’è‚Ì•û‚ªD‚Ü‚µ‚¢‚©‚à
+//	ãƒšãƒ¼ã‚¸ã«å¯¾ã—ã¦æ‰€æœ‰æ¨©ã‚’è¨­å®šã™ã‚‹
 //
-inline void MemoryBus::SetWaits(uint addr, uint length, uint wait)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	
-	Page* page = pages + (addr >> pagebits);
-	int npages = length >> pagebits;
+inline void MemoryBus::SetReadOwner(uint addr, uint length, void* inst) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
 
-	if (!(npages & 3) || npages >= 16)
-	{
-		for (int i=npages & 3; i>0; i--)
-			(page++)->wait = wait;
+  Owner* owner = owners + (addr >> pagebits);
+  int npages = length >> pagebits;
 
-		for (npages>>=2; npages>0; npages--)
-		{
-			page[0].wait = wait;
-			page[1].wait = wait;
-			page[2].wait = wait;
-			page[3].wait = wait;
-			page += 4;
-		}
-	}
-	else
-	{
-		for (; npages>0; npages--)
-			(page++)->wait = wait;
-	}
+  for (; npages > 0; npages--) (owner++)->read = inst;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒy[ƒW‚É‘Î‚µ‚ÄŠ—LŒ ‚ğİ’è‚·‚é
+//	ãƒšãƒ¼ã‚¸ã«å¯¾ã—ã¦æ‰€æœ‰æ¨©ã‚’è¨­å®šã™ã‚‹
 //
-inline void MemoryBus::SetReadOwner(uint addr, uint length, void* inst)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	
-	Owner* owner = owners + (addr >> pagebits);
-	int npages = length >> pagebits;
+inline void MemoryBus::SetWriteOwner(uint addr, uint length, void* inst) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
 
-	for (; npages>0; npages--)
-		(owner++)->read = inst;
+  Owner* owner = owners + (addr >> pagebits);
+  int npages = length >> pagebits;
+
+  for (; npages > 0; npages--) (owner++)->write = inst;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒy[ƒW‚É‘Î‚µ‚ÄŠ—LŒ ‚ğİ’è‚·‚é
+//	ãƒšãƒ¼ã‚¸ã«å¯¾ã—ã¦æ‰€æœ‰æ¨©ã‚’è¨­å®šã™ã‚‹
 //
-inline void MemoryBus::SetWriteOwner(uint addr, uint length, void* inst)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	
-	Owner* owner = owners + (addr >> pagebits);
-	int npages = length >> pagebits;
+inline void MemoryBus::SetOwner(uint addr, uint length, void* inst) {
+  assert((addr & pagemask) == 0 && (length & pagemask) == 0);
 
-	for (; npages>0; npages--)
-		(owner++)->write = inst;
+  Owner* owner = owners + (addr >> pagebits);
+  int npages = length >> pagebits;
+
+  for (; npages > 0; npages--) {
+    owner->read = owner->write = inst;
+    owner++;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	ƒy[ƒW‚É‘Î‚µ‚ÄŠ—LŒ ‚ğİ’è‚·‚é
+//	ãƒ¡ãƒ¢ãƒªã«å¯¾ã™ã‚‹æ›¸ãè¾¼ã¿
 //
-inline void MemoryBus::SetOwner(uint addr, uint length, void* inst)
-{
-	assert((addr & pagemask) == 0 && (length & pagemask) == 0);
-	
-	Owner* owner = owners + (addr >> pagebits);
-	int npages = length >> pagebits;
-
-	for (; npages>0; npages--)
-	{
-		owner->read = owner->write = inst;
-		owner++;
-	}
+inline void MemoryBus::Write8(uint addr, uint data) {
+  Page* page = &pages[addr >> pagebits];
+  if (!(intpointer(page->write) & idbit))
+    ((uint8*)page->write)[addr & pagemask] = data;
+  else
+    (*WriteFuncPtr(intpointer(page->write) & ~idbit))(page->inst, addr, data);
 }
 
 // ---------------------------------------------------------------------------
-//	ƒƒ‚ƒŠ‚É‘Î‚·‚é‘‚«‚İ
+//	ãƒ¡ãƒ¢ãƒªã‹ã‚‰ã®èª­ã¿è¾¼ã¿
 //
-inline void MemoryBus::Write8(uint addr, uint data)
-{
-	Page* page = &pages[addr >> pagebits];
-	if (!(intpointer(page->write) & idbit))
-		((uint8*)page->write)[addr & pagemask] = data;
-	else
-		(*WriteFuncPtr(intpointer(page->write) & ~idbit))(page->inst, addr, data);
+inline uint MemoryBus::Read8(uint addr) {
+  Page* page = &pages[addr >> pagebits];
+  if (!(intpointer(page->read) & idbit))
+    return ((uint8*)page->read)[addr & pagemask];
+  else
+    return (*ReadFuncPtr(intpointer(page->read) & ~idbit))(page->inst, addr);
 }
 
 // ---------------------------------------------------------------------------
-//	ƒƒ‚ƒŠ‚©‚ç‚Ì“Ç‚İ‚İ
+//	ãƒšãƒ¼ã‚¸ãƒ†ãƒ¼ãƒ–ãƒ«ã®å–å¾—
 //
-inline uint MemoryBus::Read8(uint addr)
-{
-	Page* page = &pages[addr >> pagebits];
-	if (!(intpointer(page->read) & idbit))
-		return ((uint8*)page->read)[addr & pagemask];
-	else
-		return (*ReadFuncPtr(intpointer(page->read) & ~idbit))(page->inst, addr);
-}
-
-// ---------------------------------------------------------------------------
-//	ƒy[ƒWƒe[ƒuƒ‹‚Ìæ“¾
-//
-inline const MemoryBus::Page* MemoryBus::GetPageTable()
-{
-	return pages;
-}
-
+inline const MemoryBus::Page* MemoryBus::GetPageTable() { return pages; }

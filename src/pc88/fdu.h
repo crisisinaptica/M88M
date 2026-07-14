@@ -10,70 +10,65 @@
 
 class DiskManager;
 
-namespace PC8801
-{
+namespace PC8801 {
 
 // ---------------------------------------------------------------------------
 //	FDU
-//	ƒtƒƒbƒs[ƒhƒ‰ƒCƒu‚ğƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“‚·‚éƒNƒ‰ƒX
+//	ãƒ•ãƒ­ãƒƒãƒ”ãƒ¼ãƒ‰ãƒ©ã‚¤ãƒ–ã‚’ã‚¨ãƒŸãƒ¥ãƒ¬ãƒ¼ã‚·ãƒ§ãƒ³ã™ã‚‹ã‚¯ãƒ©ã‚¹
 //
 //	ReadSector(ID id, uint8* data);
-//	ƒZƒNƒ^‚ğ“Ç‚Ş
+//	ã‚»ã‚¯ã‚¿ã‚’èª­ã‚€
 //
 //	WriteSector(ID id, uint8* data);
-//	 
-class FDU
-{
-public:
-	typedef FloppyDisk::IDR IDR;
-	struct WIDDESC
-	{
-		IDR* idr;
-		uint8 n, sc, gpl, d;
-	};
+//
+class FDU {
+ public:
+  typedef FloppyDisk::IDR IDR;
+  struct WIDDESC {
+    IDR* idr;
+    uint8 n, sc, gpl, d;
+  };
 
-public:
-	enum Flags
-	{
-		MFM = 0x40, head1 = 0x01,
-	};
+ public:
+  enum Flags {
+    MFM = 0x40,
+    head1 = 0x01,
+  };
 
-	FDU();
-	~FDU();
+  FDU();
+  ~FDU();
 
-	bool Init(DiskManager* diskmgr, int dr);
+  bool Init(DiskManager* diskmgr, int dr);
 
-	bool Mount(FloppyDisk* disk);
-	bool Unmount();
+  bool Mount(FloppyDisk* disk);
+  bool Unmount();
 
-	bool IsMounted() const { return disk != 0; }
-	uint ReadSector(uint flags, IDR id, uint8* data);
-	uint WriteSector(uint flags, IDR id, const uint8* data, bool deleted);
-	uint Seek(uint cyrinder);
-	uint SenceDeviceStatus();
-	uint ReadID(uint flags, IDR* id);
-	uint WriteID(uint flags, WIDDESC* wid);
-	uint FindID(uint flags, IDR id);
-	uint ReadDiag(uint8* data, uint8** cursor, IDR idr);
-	uint MakeDiagData(uint flags, uint8* data, uint* size);
+  bool IsMounted() const { return disk != 0; }
+  uint ReadSector(uint flags, IDR id, uint8* data);
+  uint WriteSector(uint flags, IDR id, const uint8* data, bool deleted);
+  uint Seek(uint cyrinder);
+  uint SenceDeviceStatus();
+  uint ReadID(uint flags, IDR* id);
+  uint WriteID(uint flags, WIDDESC* wid);
+  uint FindID(uint flags, IDR id);
+  uint ReadDiag(uint8* data, uint8** cursor, IDR idr);
+  uint MakeDiagData(uint flags, uint8* data, uint* size);
 
-private:
-	struct DiagInfo
-	{
-		IDR idr;
-		uint8* data;
-	};
+ private:
+  struct DiagInfo {
+    IDR idr;
+    uint8* data;
+  };
 
-	void SetHead(uint hd);
+  void SetHead(uint hd);
 
-	FloppyDisk* disk;
-	FloppyDisk::Sector* sector;
-	DiskManager* diskmgr;
-	int cyrinder;
-	int head;
-	int drive;
-	int track;
+  FloppyDisk* disk;
+  FloppyDisk::Sector* sector;
+  DiskManager* diskmgr;
+  int cyrinder;
+  int head;
+  int drive;
+  int track;
 };
 
-}
-
+}  // namespace PC8801

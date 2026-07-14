@@ -1,161 +1,133 @@
 // ---------------------------------------------------------------------------
-//	class SoundBuffer 
+//	class SoundBuffer
 //	Copyright (C) cisc 1999.
 // ---------------------------------------------------------------------------
 //	$Id: soundbuf.cpp,v 1.5 1999/11/26 10:13:25 cisc Exp $
 
-#include "headers.h"
 #include "soundbuf.h"
+
+#include "headers.h"
 #include "misc.h"
 
 // ---------------------------------------------------------------------------
 //	Sound Buffer
 //
-SoundBuffer::SoundBuffer()
-: buffer(0), buffersize(0), ch(0)
-{
-	fillwhenempty = true;
+SoundBuffer::SoundBuffer() : buffer(0), buffersize(0), ch(0) { fillwhenempty = true; }
+
+SoundBuffer::~SoundBuffer() { Cleanup(); }
+
+bool SoundBuffer::Init(int nch, int bufsize) {
+  CriticalSection::Lock lock(cs);
+
+  delete[] buffer;
+  buffer = 0;
+
+  buffersize = bufsize;
+  ch = nch;
+  read = 0;
+  write = 0;
+
+  if (ch && buffersize > 0) {
+    buffer = new Sample[ch * buffersize];
+    if (!buffer) return false;
+
+    memset(buffer, 0, ch * buffersize * sizeof(Sample));
+  }
+  return true;
 }
 
-SoundBuffer::~SoundBuffer()
-{
-	Cleanup();
-}
+void SoundBuffer::Cleanup() {
+  CriticalSection::Lock lock(cs);
 
-bool SoundBuffer::Init(int nch, int bufsize)
-{
-	CriticalSection::Lock lock(cs);
-	
-	delete[] buffer; buffer = 0;
-	
-	buffersize = bufsize;
-	ch = nch;
-	read = 0; write = 0;
-
-	if (ch && buffersize > 0)
-	{
-		buffer = new Sample[ch * buffersize];
-		if (!buffer)
-			return false;
-
-		memset(buffer, 0, ch * buffersize * sizeof(Sample));
-	}
-	return true;
-}
-
-void SoundBuffer::Cleanup()
-{
-	CriticalSection::Lock lock(cs);
-	
-	delete[] buffer; buffer = 0;
+  delete[] buffer;
+  buffer = 0;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒoƒbƒtƒ@‚É‰¹‚ğ’Ç‰Á
+//	ãƒãƒƒãƒ•ã‚¡ã«éŸ³ã‚’è¿½åŠ 
 //
-void SoundBuffer::Put(int samples)
-{
-	CriticalSection::Lock lock(cs);
-	if (buffer)
-		PutMain(samples);
+void SoundBuffer::Put(int samples) {
+  CriticalSection::Lock lock(cs);
+  if (buffer) PutMain(samples);
 }
 
-void SoundBuffer::PutMain(int samples)
-{
-	// ƒŠƒ“ƒOƒoƒbƒtƒ@‚Ì‹ó‚«‚ğŒvZ
-	int free;
-	if (read <= write)
-		free = buffersize + read - write;
-	else
-		free = read - write;
+void SoundBuffer::PutMain(int samples) {
+  // ãƒªãƒ³ã‚°ãƒãƒƒãƒ•ã‚¡ã®ç©ºãã‚’è¨ˆç®—
+  int free;
+  if (read <= write)
+    free = buffersize + read - write;
+  else
+    free = read - write;
 
-	if (!fillwhenempty && (samples > free-1))
-	{
-		int skip = Min(samples-free+1, buffersize-free);
-		free += skip;
-		read += skip;
-		if (read > buffersize)
-			read -= buffersize;
-	}
-	
-	// ‘‚«‚±‚Ş‚×‚«ƒf[ƒ^—Ê‚ğŒvZ
-	samples = Min(samples, free-1);
-	if (samples > 0)
-	{
-		// ‘‚«‚±‚Ş
-		if (buffersize - write >= samples)
-		{
-			// ˆê“x‚Å‘‚¯‚éê‡
-			Mix(buffer + write * ch, samples);
-		}
-		else
-		{
-			// ‚Q“x‚É•ª‚¯‚Ä‘‚­ê‡
-			Mix(buffer + write * ch, buffersize - write, buffer, samples - (buffersize - write));
-		}
-		write += samples;
-		if (write >= buffersize)
-			write -= buffersize;
-	}
+  if (!fillwhenempty && (samples > free - 1)) {
+    int skip = Min(samples - free + 1, buffersize - free);
+    free += skip;
+    read += skip;
+    if (read > buffersize) read -= buffersize;
+  }
+
+  // æ›¸ãã“ã‚€ã¹ããƒ‡ãƒ¼ã‚¿é‡ã‚’è¨ˆç®—
+  samples = Min(samples, free - 1);
+  if (samples > 0) {
+    // æ›¸ãã“ã‚€
+    if (buffersize - write >= samples) {
+      // ä¸€åº¦ã§æ›¸ã‘ã‚‹å ´åˆ
+      Mix(buffer + write * ch, samples);
+    } else {
+      // ï¼’åº¦ã«åˆ†ã‘ã¦æ›¸ãå ´åˆ
+      Mix(buffer + write * ch, buffersize - write, buffer, samples - (buffersize - write));
+    }
+    write += samples;
+    if (write >= buffersize) write -= buffersize;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	ƒoƒbƒtƒ@‚©‚ç‰¹‚ğ–á‚¤
+//	ãƒãƒƒãƒ•ã‚¡ã‹ã‚‰éŸ³ã‚’è²°ã†
 //
-void SoundBuffer::Get(Sample* dest, int samples)
-{
-	CriticalSection::Lock lock(cs);
-	if (buffer)
-	{
-		while (samples > 0)
-		{
-			int xsize = Min(samples, buffersize - read);
-			
-			int avail;
-			if (write >= read)
-				avail = write - read;
-			else
-				avail = buffersize + write - read;
+void SoundBuffer::Get(Sample* dest, int samples) {
+  CriticalSection::Lock lock(cs);
+  if (buffer) {
+    while (samples > 0) {
+      int xsize = Min(samples, buffersize - read);
 
-			// ‹Ÿ‹‹•s‘«‚È‚ç’Ç‰Á
-			if (xsize <= avail || fillwhenempty)
-			{
-				if (xsize > avail)
-					PutMain(xsize - avail);
-				memcpy(dest, buffer + read * ch, xsize * ch * sizeof(Sample));
-				dest += xsize * ch;
-				read += xsize;
-			}
-			else
-			{
-				if (avail > 0)
-				{
-					memcpy(dest, buffer + read * ch, avail * ch * sizeof(Sample));
-					dest += avail * ch;
-					read += avail;
-				}
-				memset(dest, 0, (xsize - avail) * ch * sizeof(Sample));
-				dest += (xsize - avail) * ch;
-			}
-			
-			samples -= xsize;
-			if (read >= buffersize)
-				read -= buffersize;
-		}
-	}
+      int avail;
+      if (write >= read)
+        avail = write - read;
+      else
+        avail = buffersize + write - read;
+
+      // ä¾›çµ¦ä¸è¶³ãªã‚‰è¿½åŠ 
+      if (xsize <= avail || fillwhenempty) {
+        if (xsize > avail) PutMain(xsize - avail);
+        memcpy(dest, buffer + read * ch, xsize * ch * sizeof(Sample));
+        dest += xsize * ch;
+        read += xsize;
+      } else {
+        if (avail > 0) {
+          memcpy(dest, buffer + read * ch, avail * ch * sizeof(Sample));
+          dest += avail * ch;
+          read += avail;
+        }
+        memset(dest, 0, (xsize - avail) * ch * sizeof(Sample));
+        dest += (xsize - avail) * ch;
+      }
+
+      samples -= xsize;
+      if (read >= buffersize) read -= buffersize;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	ƒoƒbƒtƒ@‚ª‹ó‚©C‹ó‚É‹ß‚¢ó‘Ô‚©?
+//	ãƒãƒƒãƒ•ã‚¡ãŒç©ºã‹ï¼Œç©ºã«è¿‘ã„çŠ¶æ…‹ã‹?
 //
-bool SoundBuffer::IsEmpty()
-{
-	int avail;
-	if (write >= read)
-		avail = write - read;
-	else
-		avail = buffersize + write - read;
-	
-	return avail == 0;
-}
+bool SoundBuffer::IsEmpty() {
+  int avail;
+  if (write >= read)
+    avail = write - read;
+  else
+    avail = buffersize + write - read;
 
+  return avail == 0;
+}

@@ -4,10 +4,11 @@
 // ----------------------------------------------------------------------------
 //	$Id: ioview.cpp,v 1.1 2001/02/21 11:57:57 cisc Exp $
 
-#include "headers.h"
+#include "ioview.h"
+
 #include "device.h"
 #include "device_i.h"
-#include "ioview.h"
+#include "headers.h"
 #include "status.h"
 
 using namespace PC8801;
@@ -15,73 +16,52 @@ using namespace PC8801;
 // ----------------------------------------------------------------------------
 //
 //
-IOViewer::IOViewer() : Device(0), bus(0)
-{
-}
+IOViewer::IOViewer() : Device(0), bus(0) {}
 
-IOViewer::~IOViewer()
-{
-}
+IOViewer::~IOViewer() {}
 
 // ----------------------------------------------------------------------------
 //
 //
-bool IOViewer::Connect(IIOBus* _bus)
-{
-	int i;
-	bus = _bus;
+bool IOViewer::Connect(IIOBus* _bus) {
+  int i;
+  bus = _bus;
 
-	for (i=0; i<256; i++)
-		buf[i] = -1;
+  for (i = 0; i < 256; i++) buf[i] = -1;
 
-	IOBus::Connector conn[0x100 + 1];
-	for (i=0; i<256; i++)
-	{
-		conn[i].bank = i;
-		conn[i].rule = IOBus::portout;
-		conn[i].id   = out;
-	}
-	conn[i].bank = 0;
-	conn[i].rule = 0;
-	conn[i].id   = 0;
+  IOBus::Connector conn[0x100 + 1];
+  for (i = 0; i < 256; i++) {
+    conn[i].bank = i;
+    conn[i].rule = IOBus::portout;
+    conn[i].id = out;
+  }
+  conn[i].bank = 0;
+  conn[i].rule = 0;
+  conn[i].id = 0;
 
-	if (!bus->Connect(this, conn))
-		return false;
+  if (!bus->Connect(this, conn)) return false;
 
-	return true;
+  return true;
 }
 
-bool IOViewer::Disconnect()
-{
-	return bus->Disconnect(this);
-}
+bool IOViewer::Disconnect() { return bus->Disconnect(this); }
 
-void IOViewer::Dim()
-{
-	for (int i=0; i<256; i++)
-	{
-		// b24-31 = time
-		if (buf[i] < 0xfe000000)
-			buf[i] += 0x01000000;
-	}
+void IOViewer::Dim() {
+  for (int i = 0; i < 256; i++) {
+    // b24-31 = time
+    if (buf[i] < 0xfe000000) buf[i] += 0x01000000;
+  }
 }
 
 // ---------------------------------------------------------------------------
 //	Out
-//	出力データを記録
+//	蜃ｺ蜉帙ョ繝ｼ繧ｿ繧定ｨ倬鹸
 //
-void IOCALL IOViewer::Out(uint a, uint d)
-{
-	buf[a] = d & 0xff;
-}
+void IOCALL IOViewer::Out(uint a, uint d) { buf[a] = d & 0xff; }
 
 // ---------------------------------------------------------------------------
 //	device description
 //
-const Device::Descriptor IOViewer::descriptor = { 0, outdef };
+const Device::Descriptor IOViewer::descriptor = {0, outdef};
 
-const Device::OutFuncPtr IOViewer::outdef[] = 
-{
-	STATIC_CAST(Device::OutFuncPtr, &IOViewer::Out)
-};
-
+const Device::OutFuncPtr IOViewer::outdef[] = {STATIC_CAST(Device::OutFuncPtr, &IOViewer::Out)};

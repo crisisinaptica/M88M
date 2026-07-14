@@ -2,7 +2,7 @@
 //	M88 - PC-88 Emulator.
 //	Copyright (C) cisc 1998.
 // ---------------------------------------------------------------------------
-//  CRTC (É PD3301) ÇÃÉGÉ~ÉÖÉåÅ[ÉVÉáÉì
+//  CRTC (ŒºPD3301) „ÅÆ„Ç®„Éü„É•„É¨„Éº„Ç∑„Éß„É≥
 // ---------------------------------------------------------------------------
 //	$Id: crtc.h,v 1.19 2002/04/07 05:40:09 cisc Exp $
 
@@ -14,216 +14,201 @@
 
 class Scheduler;
 
-namespace PC8801
-{
+namespace PC8801 {
 class PD8257;
 class Config;
-	
+
 // ---------------------------------------------------------------------------
-//  CRTC (É PD3301) ãyÇ—ÉeÉLÉXÉgâÊñ çáê¨
+//  CRTC (ŒºPD3301) Âèä„Å≥„ÉÜ„Ç≠„Çπ„ÉàÁîªÈù¢ÂêàÊàê
 //
-class CRTC : public Device  
-{
-public:
-	enum IDOut
-	{
-		reset=0, out, pcgout, setkanamode
-	};
-	enum IDIn
-	{
-		in = 0, getstatus,
-	};
+class CRTC : public Device {
+ public:
+  enum IDOut { reset = 0, out, pcgout, setkanamode };
+  enum IDIn {
+    in = 0,
+    getstatus,
+  };
 
-public:
-	CRTC(const ID& id);
-	~CRTC();
-	bool Init(IOBus* bus, Scheduler* s, PD8257* dmac, Draw* draw);
-	const Descriptor* IFCALL GetDesc() const { return &descriptor; }
-	
-	void UpdateScreen(uint8* image, int bpl, Draw::Region& region, bool refresh);
-	void SetSize();
-	void ApplyConfig(const Config* config);
-	int GetFramePeriod();
+ public:
+  CRTC(const ID& id);
+  ~CRTC();
+  bool Init(IOBus* bus, Scheduler* s, PD8257* dmac, Draw* draw);
+  const Descriptor* IFCALL GetDesc() const { return &descriptor; }
 
-	uint IFCALL GetStatusSize();
-	bool IFCALL SaveStatus(uint8* status);
-	bool IFCALL LoadStatus(const uint8* status);
-	
-// CRTC Control
-	void IOCALL Reset(uint=0, uint=0);
-	void IOCALL Out(uint, uint data);
-	uint IOCALL In(uint=0);
-	uint IOCALL GetStatus(uint=0);
-	void IOCALL PCGOut(uint, uint);
-	void IOCALL SetKanaMode(uint, uint);
-	
-	void SetTextMode(bool color);
-	void SetTextSize(bool wide);
+  void UpdateScreen(uint8* image, int bpl, Draw::Region& region, bool refresh);
+  void SetSize();
+  void ApplyConfig(const Config* config);
+  int GetFramePeriod();
 
-private:
-	enum Mode
-	{
-		inverse				= 1 << 0,	// reverse bit Ç∆ìØÇ∂
-		color				= 1 << 1,
-		control				= 1 << 2,
-		skipline			= 1 << 3,
-		nontransparent		= 1 << 4,
-		attribute			= 1 << 5,
-		clear				= 1 << 6,
-		refresh				= 1 << 7,
-		enable				= 1 << 8,
-		suppressdisplay		= 1 << 9,
-		resize				= 1 << 10,
-	};
+  uint IFCALL GetStatusSize();
+  bool IFCALL SaveStatus(uint8* status);
+  bool IFCALL LoadStatus(const uint8* status);
 
-//	ATTR BIT îzíu		G  R  B  CG UL OL SE RE
-	enum TextAttr
-	{
-		reverse				= 1 << 0,
-		secret				= 1 << 1,
-		overline			= 1 << 2,
-		underline			= 1 << 3,
-		graphics			= 1 << 4,
-	};
+  // CRTC Control
+  void IOCALL Reset(uint = 0, uint = 0);
+  void IOCALL Out(uint, uint data);
+  uint IOCALL In(uint = 0);
+  uint IOCALL GetStatus(uint = 0);
+  void IOCALL PCGOut(uint, uint);
+  void IOCALL SetKanaMode(uint, uint);
 
-	enum
-	{
-		dmabank = 2,
-	};
+  void SetTextMode(bool color);
+  void SetTextSize(bool wide);
 
-private:
-	enum
-	{
-		ssrev = 2,
-	};
-	struct Status
-	{
-		uint8 rev;
-		uint8 cmdm;
-		uint8 cmdc;
-		uint8 pcount[2];
-		uint8 param0[6];
-		uint8 param1;
-		uint8 cursor_x, cursor_y;
-		int8  cursor_t;
-		uint8 mode;
-		uint8 status;
-		uint8 column;
-		uint8 attr;
-		uint8 event;
-		bool color;
-	};
+ private:
+  enum Mode {
+    inverse = 1 << 0,  // reverse bit „Å®Âêå„Åò
+    color = 1 << 1,
+    control = 1 << 2,
+    skipline = 1 << 3,
+    nontransparent = 1 << 4,
+    attribute = 1 << 5,
+    clear = 1 << 6,
+    refresh = 1 << 7,
+    enable = 1 << 8,
+    suppressdisplay = 1 << 9,
+    resize = 1 << 10,
+  };
 
-	void HotReset();
-	bool LoadFontFile();
-	void CreateTFont();
-	void CreateTFont(const uint8*, int, int);
-	void CreateKanaFont();
-	void CreateGFont();
-	uint Command(bool a0, uint data);
+  //	ATTR BIT ÈÖçÁΩÆ		G  R  B  CG UL OL SE RE
+  enum TextAttr {
+    reverse = 1 << 0,
+    secret = 1 << 1,
+    overline = 1 << 2,
+    underline = 1 << 3,
+    graphics = 1 << 4,
+  };
 
-	void IOCALL StartDisplay(uint=0);
-	void IOCALL ExpandLine(uint=0);
-	void IOCALL ExpandLineEnd(uint=0);
-	int  ExpandLineSub();
+  enum {
+    dmabank = 2,
+  };
 
-	void ClearText(uint8* image);
-	void ExpandImage(uint8* image, Draw::Region& region);
-	void ExpandAttributes(uint8* dest, const uint8* src, uint y);
-	void ChangeAttr(uint8 code);
+ private:
+  enum {
+    ssrev = 2,
+  };
+  struct Status {
+    uint8 rev;
+    uint8 cmdm;
+    uint8 cmdc;
+    uint8 pcount[2];
+    uint8 param0[6];
+    uint8 param1;
+    uint8 cursor_x, cursor_y;
+    int8 cursor_t;
+    uint8 mode;
+    uint8 status;
+    uint8 column;
+    uint8 attr;
+    uint8 event;
+    bool color;
+  };
 
-	const uint8* GetFont(uint c);
-	const uint8* GetFontW(uint c);
-	void ModifyFont(uint off, uint d);
-	void EnablePCG(bool);
+  void HotReset();
+  bool LoadFontFile();
+  void CreateTFont();
+  void CreateTFont(const uint8*, int, int);
+  void CreateKanaFont();
+  void CreateGFont();
+  uint Command(bool a0, uint data);
 
-	void PutChar(packed* dest, uint8 c, uint8 a);
-	void PutNormal(packed* dest, const packed* src);
-	void PutReversed(packed* dest, const packed* src);
-	void PutLineNormal(packed* dest, uint8 attr);
-	void PutLineReversed(packed* dest, uint8 attr);
+  void IOCALL StartDisplay(uint = 0);
+  void IOCALL ExpandLine(uint = 0);
+  void IOCALL ExpandLineEnd(uint = 0);
+  int ExpandLineSub();
 
-	void PutCharW(packed* dest, uint8 c, uint8 a);
-	void PutNormalW(packed* dest, const packed* src);
-	void PutReversedW(packed* dest, const packed* src);
-	void PutLineNormalW(packed* dest, uint8 attr);
-	void PutLineReversedW(packed* dest, uint8 attr);
+  void ClearText(uint8* image);
+  void ExpandImage(uint8* image, Draw::Region& region);
+  void ExpandAttributes(uint8* dest, const uint8* src, uint y);
+  void ChangeAttr(uint8 code);
 
-	IOBus* bus;
-	PD8257* dmac;
-	Scheduler* scheduler;
-	Scheduler::Event* sev;
-	Draw* draw;
+  const uint8* GetFont(uint c);
+  const uint8* GetFontW(uint c);
+  void ModifyFont(uint off, uint d);
+  void EnablePCG(bool);
 
-	int cmdm, cmdc;
-	uint cursormode;
-	uint linesize;
-	bool line200;			// 15KHz ÉÇÅ[Éh
-	uint8 attr;
-	uint8 attr_cursor;
-	uint8 attr_blink;
-	uint status;
-	uint column;
-	int linetime;
-	uint frametime;
-	uint pcgadr;
-	uint pcgdat;
-	
-	int bpl;
-	packed pat_col;
-	packed pat_mask;
-	packed pat_rev;
-	int underlineptr;
+  void PutChar(packed* dest, uint8 c, uint8 a);
+  void PutNormal(packed* dest, const packed* src);
+  void PutReversed(packed* dest, const packed* src);
+  void PutLineNormal(packed* dest, uint8 attr);
+  void PutLineReversed(packed* dest, uint8 attr);
 
-	uint8* fontrom;
-	uint8* cg80rom;			// PC-8001mkIISR CGROM
-	uint8* font;
-	uint8* pcgram;
-	uint8* vram[2];
-	uint8* attrcache;
+  void PutCharW(packed* dest, uint8 c, uint8 a);
+  void PutNormalW(packed* dest, const packed* src);
+  void PutReversedW(packed* dest, const packed* src);
+  void PutLineNormalW(packed* dest, uint8 attr);
+  void PutLineReversedW(packed* dest, uint8 attr);
 
-	uint bank;				// VRAM Cache ÇÃÉoÉìÉN
-//	uint tvramsize;			// 1âÊñ ÇÃÉeÉLÉXÉgÉTÉCÉY
-//	uint screenwidth;		// âÊñ ÇÃïù
-	uint screenheight;		// âÊñ ÇÃçÇÇ≥
+  IOBus* bus;
+  PD8257* dmac;
+  Scheduler* scheduler;
+  Scheduler::Event* sev;
+  Draw* draw;
 
-	uint cursor_x;			// ÉJÅ[É\Éãà íu
-	uint cursor_y;
-	uint attrperline;		// 1çsÇ†ÇΩÇËÇÃÉAÉgÉäÉrÉÖÅ[Égêî
-	uint linecharlimit;		// 1çsÇ†ÇΩÇËÇÃÉeÉLÉXÉgçÇÇ≥
-	uint linesperchar;		// 1çsÇÃÉhÉbÉgêî
-	uint width;				// ÉeÉLÉXÉgâÊñ ÇÃïù
-	uint height;			// ÉeÉLÉXÉgâÊñ ÇÃçÇÇ≥
-	uint blinkrate;			// ÉuÉäÉìÉNÇÃë¨ìx
-	int cursor_type;		// b0:blink, b1:underline (-1=none)
-	uint vretrace;			// 
-	uint mode;
-	bool widefont;
-	bool pcgenable;
-	bool kanaenable;		// Ç–ÇÁÉJÉiëIëóLå¯
-	uint8 kanamode;			// b4 = Ç–ÇÁÇ™Ç»ÉÇÅ[Éh
+  int cmdm, cmdc;
+  uint cursormode;
+  uint linesize;
+  bool line200;  // 15KHz „É¢„Éº„Éâ
+  uint8 attr;
+  uint8 attr_cursor;
+  uint8 attr_blink;
+  uint status;
+  uint column;
+  int linetime;
+  uint frametime;
+  uint pcgadr;
+  uint pcgdat;
 
-	uint8 pcount[2];
-	uint8 param0[6];
-	uint8 param1;
-	uint8 event;
+  int bpl;
+  packed pat_col;
+  packed pat_mask;
+  packed pat_rev;
+  int underlineptr;
 
-private:
-	static const Descriptor descriptor;
-	static const InFuncPtr  indef[];
-	static const OutFuncPtr outdef[];
-	
-	static const packed colorpattern[8];
+  uint8* fontrom;
+  uint8* cg80rom;  // PC-8001mkIISR CGROM
+  uint8* font;
+  uint8* pcgram;
+  uint8* vram[2];
+  uint8* attrcache;
+
+  uint bank;          // VRAM Cache „ÅÆ„Éê„É≥„ÇØ
+                      //	uint tvramsize;			// 1ÁîªÈù¢„ÅÆ„ÉÜ„Ç≠„Çπ„Éà„Çµ„Ç§„Ç∫
+                      //	uint screenwidth;		// ÁîªÈù¢„ÅÆÂπÖ
+  uint screenheight;  // ÁîªÈù¢„ÅÆÈ´ò„Åï
+
+  uint cursor_x;  // „Ç´„Éº„ÇΩ„É´‰ΩçÁΩÆ
+  uint cursor_y;
+  uint attrperline;    // 1Ë°å„ÅÇ„Åü„Çä„ÅÆ„Ç¢„Éà„É™„Éì„É•„Éº„ÉàÊï∞
+  uint linecharlimit;  // 1Ë°å„ÅÇ„Åü„Çä„ÅÆ„ÉÜ„Ç≠„Çπ„ÉàÈ´ò„Åï
+  uint linesperchar;   // 1Ë°å„ÅÆ„Éâ„ÉÉ„ÉàÊï∞
+  uint width;          // „ÉÜ„Ç≠„Çπ„ÉàÁîªÈù¢„ÅÆÂπÖ
+  uint height;         // „ÉÜ„Ç≠„Çπ„ÉàÁîªÈù¢„ÅÆÈ´ò„Åï
+  uint blinkrate;      // „Éñ„É™„É≥„ÇØ„ÅÆÈÄüÂ∫¶
+  int cursor_type;     // b0:blink, b1:underline (-1=none)
+  uint vretrace;       //
+  uint mode;
+  bool widefont;
+  bool pcgenable;
+  bool kanaenable;  // „Å≤„Çâ„Ç´„ÉäÈÅ∏ÊäûÊúâÂäπ
+  uint8 kanamode;   // b4 = „Å≤„Çâ„Åå„Å™„É¢„Éº„Éâ
+
+  uint8 pcount[2];
+  uint8 param0[6];
+  uint8 param1;
+  uint8 event;
+
+ private:
+  static const Descriptor descriptor;
+  static const InFuncPtr indef[];
+  static const OutFuncPtr outdef[];
+
+  static const packed colorpattern[8];
 };
 
-
 // ---------------------------------------------------------------------------
-//	1 ÉtÉåÅ[ÉÄï™Ç…ëäìñÇ∑ÇÈéûä‘ÇãÅÇﬂÇÈ
+//	1 „Éï„É¨„Éº„É†ÂàÜ„Å´Áõ∏ÂΩì„Åô„ÇãÊôÇÈñì„ÇíÊ±Ç„ÇÅ„Çã
 //
-inline int CRTC::GetFramePeriod()
-{
-	return linetime * (height + vretrace);
-}
+inline int CRTC::GetFramePeriod() { return linetime * (height + vretrace); }
 
-}
-
+}  // namespace PC8801

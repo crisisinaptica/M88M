@@ -4,162 +4,133 @@
 // ---------------------------------------------------------------------------
 //	$Id: schedule.cpp,v 1.16 2002/04/07 05:40:08 cisc Exp $
 
-#include "headers.h"
 #include "schedule.h"
+
+#include "headers.h"
 #include "misc.h"
 
 // ---------------------------------------------------------------------------
 
-Scheduler::Scheduler()
-{
-	evlast = 0;
-}
+Scheduler::Scheduler() { evlast = 0; }
 
-Scheduler::~Scheduler()
-{
-}
+Scheduler::~Scheduler() {}
 
 // ---------------------------------------------------------------------------
 
-bool Scheduler::Init()
-{
-	evlast = -1;
-	
-	time = 0;
-	return events != 0;
+bool Scheduler::Init() {
+  evlast = -1;
+
+  time = 0;
+  return events != 0;
 }
 
 // ---------------------------------------------------------------------------
-//	ŠÔƒCƒxƒ“ƒg‚ğ’Ç‰Á
-//	
-Scheduler::Event* IFCALL Scheduler::AddEvent
-(int count, IDevice* inst, IDevice::TimeFunc func, int arg, bool repeat)
-{
-	assert(inst && func);
-	assert(count > 0);
-	
-	int i;
-	// ‹ó‚¢‚Ä‚é Event ‚ğ’T‚·
-	for (i=0; i<=evlast; i++)
-		if (!events[i].inst)
-			break;
-	if (i>=maxevents)
-		return 0;
-	if (i>evlast)
-		evlast = i;
-	
-	Event& ev = events[i];
-	ev.count = GetTime() + count;
-	ev.inst = inst, ev.func = func, ev.arg = arg;
-	ev.time = repeat ? count : 0;
-	
-	// Å’ZƒCƒxƒ“ƒg”­¶‚ğXV‚·‚éH
-	if ((etime - ev.count) > 0)
-	{
-		Shorten(etime - ev.count);
-		etime = ev.count;
-	}
-	return &ev;
-}
-
-// ---------------------------------------------------------------------------
-//	ŠÔƒCƒxƒ“ƒg‚Ì‘®«•ÏX
-//	
-void IFCALL Scheduler::SetEvent
-(Event* ev, int count, IDevice* inst, IDevice::TimeFunc func, int arg, bool repeat)
-{
-	assert(inst && func);
-	assert(count > 0);
-	
-	ev->count = GetTime() + count;
-	ev->inst = inst, ev->func = func, ev->arg = arg;
-	ev->time = repeat ? count : 0;
-	
-	// Å’ZƒCƒxƒ“ƒg”­¶‚ğXV‚·‚éH
-	if ((etime - ev->count) > 0)
-	{
-		Shorten(etime - ev->count);
-		etime = ev->count;
-	}
-}
-
-
-// ---------------------------------------------------------------------------
-//	ŠÔƒCƒxƒ“ƒg‚ğíœ
-//	
-bool IFCALL Scheduler::DelEvent(IDevice* inst)
-{
-	Event* ev = &events[evlast];
-	for (int i=evlast; i>=0; i--, ev--)
-	{
-		if (ev->inst == inst)
-		{
-			ev->inst = 0;
-			if (evlast == i)
-				evlast--;
-		}
-	}
-	return true;
-}
-
-bool IFCALL Scheduler::DelEvent(Event* ev)
-{
-	if (ev)
-	{
-		ev->inst = 0;
-		if (ev - events == evlast)
-			evlast--;
-	}
-	return true;
-}
-
-// ---------------------------------------------------------------------------
-//	ŠÔ‚ği‚ß‚é
+//	æ™‚é–“ã‚¤ãƒ™ãƒ³ãƒˆã‚’è¿½åŠ 
 //
-int Scheduler::Proceed(int ticks)
-{
-	int t;
-	for (t=ticks; t>0; )
-	{
-		int i;
-		int ptime = t;
-		for (i=0; i<=evlast; i++)
-		{
-			Event& ev = events[i];
-			if (ev.inst)
-			{
-				int l = ev.count - time;
-				if (l < ptime)
-					ptime = l;
-			}
-		}
-		
-		etime = time + ptime;
-		
-		int xtime = Execute(ptime);
-		etime = time += xtime;
-		t -= xtime;
+Scheduler::Event* IFCALL Scheduler::AddEvent(int count, IDevice* inst, IDevice::TimeFunc func,
+                                             int arg, bool repeat) {
+  assert(inst && func);
+  assert(count > 0);
 
-		// ƒCƒxƒ“ƒg‚ğ‹ì“®
-		for (i=evlast; i>=0; i--)
-		{
-			Event& ev = events[i];
+  int i;
+  // ç©ºã„ã¦ã‚‹ Event ã‚’æ¢ã™
+  for (i = 0; i <= evlast; i++)
+    if (!events[i].inst) break;
+  if (i >= maxevents) return 0;
+  if (i > evlast) evlast = i;
 
-			if (ev.inst && (ev.count - time <= 0))
-			{
-				IDevice* inst = ev.inst;
-				if (ev.time)
-					ev.count += ev.time;
-				else
-				{
-					ev.inst = 0;
-					if (evlast == i)
-						evlast--;
-				}
-				
-				(inst->*ev.func)(ev.arg);
-			}
-		}
-	}
-	return ticks - t;
+  Event& ev = events[i];
+  ev.count = GetTime() + count;
+  ev.inst = inst, ev.func = func, ev.arg = arg;
+  ev.time = repeat ? count : 0;
+
+  // æœ€çŸ­ã‚¤ãƒ™ãƒ³ãƒˆç™ºç”Ÿæ™‚åˆ»ã‚’æ›´æ–°ã™ã‚‹ï¼Ÿ
+  if ((etime - ev.count) > 0) {
+    Shorten(etime - ev.count);
+    etime = ev.count;
+  }
+  return &ev;
+}
+
+// ---------------------------------------------------------------------------
+//	æ™‚é–“ã‚¤ãƒ™ãƒ³ãƒˆã®å±æ€§å¤‰æ›´
+//
+void IFCALL Scheduler::SetEvent(Event* ev, int count, IDevice* inst, IDevice::TimeFunc func,
+                                int arg, bool repeat) {
+  assert(inst && func);
+  assert(count > 0);
+
+  ev->count = GetTime() + count;
+  ev->inst = inst, ev->func = func, ev->arg = arg;
+  ev->time = repeat ? count : 0;
+
+  // æœ€çŸ­ã‚¤ãƒ™ãƒ³ãƒˆç™ºç”Ÿæ™‚åˆ»ã‚’æ›´æ–°ã™ã‚‹ï¼Ÿ
+  if ((etime - ev->count) > 0) {
+    Shorten(etime - ev->count);
+    etime = ev->count;
+  }
+}
+
+// ---------------------------------------------------------------------------
+//	æ™‚é–“ã‚¤ãƒ™ãƒ³ãƒˆã‚’å‰Šé™¤
+//
+bool IFCALL Scheduler::DelEvent(IDevice* inst) {
+  Event* ev = &events[evlast];
+  for (int i = evlast; i >= 0; i--, ev--) {
+    if (ev->inst == inst) {
+      ev->inst = 0;
+      if (evlast == i) evlast--;
+    }
+  }
+  return true;
+}
+
+bool IFCALL Scheduler::DelEvent(Event* ev) {
+  if (ev) {
+    ev->inst = 0;
+    if (ev - events == evlast) evlast--;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+//	æ™‚é–“ã‚’é€²ã‚ã‚‹
+//
+int Scheduler::Proceed(int ticks) {
+  int t;
+  for (t = ticks; t > 0;) {
+    int i;
+    int ptime = t;
+    for (i = 0; i <= evlast; i++) {
+      Event& ev = events[i];
+      if (ev.inst) {
+        int l = ev.count - time;
+        if (l < ptime) ptime = l;
+      }
+    }
+
+    etime = time + ptime;
+
+    int xtime = Execute(ptime);
+    etime = time += xtime;
+    t -= xtime;
+
+    // ã‚¤ãƒ™ãƒ³ãƒˆã‚’é§†å‹•
+    for (i = evlast; i >= 0; i--) {
+      Event& ev = events[i];
+
+      if (ev.inst && (ev.count - time <= 0)) {
+        IDevice* inst = ev.inst;
+        if (ev.time)
+          ev.count += ev.time;
+        else {
+          ev.inst = 0;
+          if (evlast == i) evlast--;
+        }
+
+        (inst->*ev.func)(ev.arg);
+      }
+    }
+  }
+  return ticks - t;
 }

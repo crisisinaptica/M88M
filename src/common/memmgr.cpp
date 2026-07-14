@@ -1,242 +1,210 @@
 // ---------------------------------------------------------------------------
-//	ƒƒ‚ƒŠŠÇ—ƒNƒ‰ƒX
+//	ãƒ¡ãƒ¢ãƒªç®¡ç†ã‚¯ãƒ©ã‚¹
 //	Copyright (c) cisc 1999.
 // ---------------------------------------------------------------------------
 //	$Id: memmgr.cpp,v 1.4 1999/12/28 10:33:53 cisc Exp $
 
-#include "headers.h"
 #include "memmgr.h"
+
 #include "diag.h"
+#include "headers.h"
 
 // ---------------------------------------------------------------------------
-//	\’zE”jŠü
+//	æ§‹ç¯‰ãƒ»ç ´æ£„
 //
-MemoryManagerBase::MemoryManagerBase()
-: ownpages(false), pages(0), npages(0), priority(0)
-{
-	lsp[0].pages = 0;
+MemoryManagerBase::MemoryManagerBase() : ownpages(false), pages(0), npages(0), priority(0) {
+  lsp[0].pages = 0;
 }
 
-MemoryManagerBase::~MemoryManagerBase()
-{
-	Cleanup();
-}
+MemoryManagerBase::~MemoryManagerBase() { Cleanup(); }
 
 // ---------------------------------------------------------------------------
-//	‰º€”õ
+//	ä¸‹æº–å‚™
 //
-bool MemoryManagerBase::Init(uint sas, Page* expages)
-{
-	Cleanup();
+bool MemoryManagerBase::Init(uint sas, Page* expages) {
+  Cleanup();
 
-	// pages
-	npages = (sas + pagemask) >> pagebits;
-	
-	if (expages)
-	{
-		pages = expages;
-		ownpages = false;
-	}
-	else
-	{
-		pages = new Page[npages];
-		if (!pages)
-			return false;
-		ownpages = true;
-	}
+  // pages
+  npages = (sas + pagemask) >> pagebits;
 
-	// devices
-//	lsp = new LocalSpace[ndevices];
-//	if (!lsp)
-//		return false;
-	
-	lsp[0].pages = new DPage[npages * ndevices];
-	for (int i=0; i<ndevices; i++)
-	{
-		lsp[i].inst = 0;
-		lsp[i].pages = lsp[0].pages + (i * npages);
-	}
+  if (expages) {
+    pages = expages;
+    ownpages = false;
+  } else {
+    pages = new Page[npages];
+    if (!pages) return false;
+    ownpages = true;
+  }
 
-	// priority list
-	priority = new uint8[npages * ndevices];
-	if (!priority)
-		return false;
-	memset(priority, ndevices-1, npages * ndevices);
-	
-	return true;
+  // devices
+  //	lsp = new LocalSpace[ndevices];
+  //	if (!lsp)
+  //		return false;
+
+  lsp[0].pages = new DPage[npages * ndevices];
+  for (int i = 0; i < ndevices; i++) {
+    lsp[i].inst = 0;
+    lsp[i].pages = lsp[0].pages + (i * npages);
+  }
+
+  // priority list
+  priority = new uint8[npages * ndevices];
+  if (!priority) return false;
+  memset(priority, ndevices - 1, npages * ndevices);
+
+  return true;
 }
 
 // ---------------------------------------------------------------------------
-//	Œãn––
+//	å¾Œå§‹æœ«
 //
-void MemoryManagerBase::Cleanup()
-{
-	if (ownpages)
-	{
-		delete[] pages; pages = 0;
-	}
-	delete[] priority; priority = 0;
-//	if (lsp)
-	{
-		delete[] lsp[0].pages;
-//		delete[] lsp; lsp = 0;
-	}
+void MemoryManagerBase::Cleanup() {
+  if (ownpages) {
+    delete[] pages;
+    pages = 0;
+  }
+  delete[] priority;
+  priority = 0;
+  //	if (lsp)
+  {
+    delete[] lsp[0].pages;
+    //		delete[] lsp; lsp = 0;
+  }
 }
 
 // ---------------------------------------------------------------------------
-//	ƒƒ‚ƒŠ‹óŠÔ‚ğg—p‚µ‚½‚¢ device ‚ğ’Ç‰Á‚·‚é
+//	ãƒ¡ãƒ¢ãƒªç©ºé–“ã‚’ä½¿ç”¨ã—ãŸã„ device ã‚’è¿½åŠ ã™ã‚‹
 //
-int MemoryManagerBase::Connect(void* inst, bool high)
-{
-	int pid = high ? 0 : ndevices - 1;
-	int end = high ? ndevices-1 : 0;
-	int step = high ? 1 : -1;
+int MemoryManagerBase::Connect(void* inst, bool high) {
+  int pid = high ? 0 : ndevices - 1;
+  int end = high ? ndevices - 1 : 0;
+  int step = high ? 1 : -1;
 
-	for (; pid != end; pid+=step)
-	{
-		LocalSpace& ls = lsp[pid];
-		
-		// ‹ó‚Ì lsp ‚ğ’T‚·
-		if (!ls.inst)
-		{
-			ls.inst = inst;
-			for (uint i=0; i<npages; i++)
-			{
-				ls.pages[i].ptr = 0;
-			}
-			return pid;
-		}
-	}
-	return -1;
+  for (; pid != end; pid += step) {
+    LocalSpace& ls = lsp[pid];
+
+    // ç©ºã® lsp ã‚’æ¢ã™
+    if (!ls.inst) {
+      ls.inst = inst;
+      for (uint i = 0; i < npages; i++) {
+        ls.pages[i].ptr = 0;
+      }
+      return pid;
+    }
+  }
+  return -1;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒfƒoƒCƒX‚ğæ‚èŠO‚·
+//	ãƒ‡ãƒã‚¤ã‚¹ã‚’å–ã‚Šå¤–ã™
 //
-bool MemoryManagerBase::Disconnect(uint pid)
-{
-	Release(pid, 0, npages);
-	lsp[pid].inst = 0;
-	return true;
+bool MemoryManagerBase::Disconnect(uint pid) {
+  Release(pid, 0, npages);
+  lsp[pid].inst = 0;
+  return true;
 }
 
 // ---------------------------------------------------------------------------
-//	ƒfƒoƒCƒX‚ğæ‚èŠO‚·
+//	ãƒ‡ãƒã‚¤ã‚¹ã‚’å–ã‚Šå¤–ã™
 //
-bool MemoryManagerBase::Disconnect(void* inst)
-{
-	for (int i=0; i<ndevices-1; i++)
-	{
-		if (lsp[i].inst == inst)
-			return Disconnect(i);
-	}
-	return false;
+bool MemoryManagerBase::Disconnect(void* inst) {
+  for (int i = 0; i < ndevices - 1; i++) {
+    if (lsp[i].inst == inst) return Disconnect(i);
+  }
+  return false;
 }
 
-
 // ---------------------------------------------------------------------------
-//	‰Šú‰»
+//	åˆæœŸåŒ–
 //
-bool ReadMemManager::Init(uint sas, Page* _pages)
-{
-	if (!MemoryManagerBase::Init(sas, _pages))
-		return false;
+bool ReadMemManager::Init(uint sas, Page* _pages) {
+  if (!MemoryManagerBase::Init(sas, _pages)) return false;
 
-	for (uint i=0; i<npages; i++)
-	{
+  for (uint i = 0; i < npages; i++) {
 #ifdef PTR_IDBIT
-		pages[i].ptr = (intpointer(UndefinedRead) | idbit);
-		pages[i].inst = 0;
+    pages[i].ptr = (intpointer(UndefinedRead) | idbit);
+    pages[i].inst = 0;
 #else
-		pages[i].ptr = intpointer(UndefinedRead);
-		pages[i].func = true;
+    pages[i].ptr = intpointer(UndefinedRead);
+    pages[i].func = true;
 #endif
-	}
-	return true;
+  }
+  return true;
 }
 
 // ---------------------------------------------------------------------------
-//	w’è‚³‚ê‚½ pid ‚Ì’¼Œã‚Ìƒƒ‚ƒŠ‹óŠÔ‚Ì“Ç‚İ‚İ
+//	æŒ‡å®šã•ã‚ŒãŸ pid ã®ç›´å¾Œã®ãƒ¡ãƒ¢ãƒªç©ºé–“ã®èª­ã¿è¾¼ã¿
 //
-uint ReadMemManager::Read8P(uint pid, uint addr)
-{
-	assert(pid < ndevices - 1);
-	
-	int page = addr >> pagebits;
-	LocalSpace& ls = lsp[priority[page * ndevices + pid + 1]];
+uint ReadMemManager::Read8P(uint pid, uint addr) {
+  assert(pid < ndevices - 1);
+
+  int page = addr >> pagebits;
+  LocalSpace& ls = lsp[priority[page * ndevices + pid + 1]];
 
 #ifdef PTR_IDBIT
-	if (!(ls.pages[page].ptr & idbit))
-		return ((uint8*)ls.pages[page].ptr)[addr & pagemask];
-	else
-		return (*RdFunc(ls.pages[page].ptr & ~idbit))(ls.inst, addr);
+  if (!(ls.pages[page].ptr & idbit))
+    return ((uint8*)ls.pages[page].ptr)[addr & pagemask];
+  else
+    return (*RdFunc(ls.pages[page].ptr & ~idbit))(ls.inst, addr);
 #else
-	if (!ls.pages[page].func)
-		return ((uint8*)ls.pages[page].ptr)[addr & pagemask];
-	else
-		return (*RdFunc(ls.pages[page].ptr))(ls.inst, addr);
+  if (!ls.pages[page].func)
+    return ((uint8*)ls.pages[page].ptr)[addr & pagemask];
+  else
+    return (*RdFunc(ls.pages[page].ptr))(ls.inst, addr);
 #endif
 }
 
 // ---------------------------------------------------------------------------
-//	‚¦‚ç[
+//	ãˆã‚‰ãƒ¼
 //
-uint ReadMemManager::UndefinedRead(void*, uint addr)
-{
-	LOG2("bus: Read on undefined memory page 0x%x. (addr:0x%.4x)\n",
-			addr >> pagebits, addr);
-	return 0xff;
+uint ReadMemManager::UndefinedRead(void*, uint addr) {
+  LOG2("bus: Read on undefined memory page 0x%x. (addr:0x%.4x)\n", addr >> pagebits, addr);
+  return 0xff;
 }
 
 // ---------------------------------------------------------------------------
-//	‰Šú‰»
+//	åˆæœŸåŒ–
 //
-bool WriteMemManager::Init(uint sas, Page* _pages)
-{
-	if (!MemoryManagerBase::Init(sas, _pages))
-		return false;
+bool WriteMemManager::Init(uint sas, Page* _pages) {
+  if (!MemoryManagerBase::Init(sas, _pages)) return false;
 
-	for (uint i=0; i<npages; i++)
-	{
+  for (uint i = 0; i < npages; i++) {
 #ifdef PTR_IDBIT
-		pages[i].ptr = (intpointer(UndefinedWrite) | idbit);
-		pages[i].inst = 0;
+    pages[i].ptr = (intpointer(UndefinedWrite) | idbit);
+    pages[i].inst = 0;
 #else
-		pages[i].ptr = intpointer(UndefinedWrite);
-		pages[i].func = true;
+    pages[i].ptr = intpointer(UndefinedWrite);
+    pages[i].func = true;
 #endif
-	}
-	return true;
+  }
+  return true;
 }
 
 // ---------------------------------------------------------------------------
-//	w’è‚³‚ê‚½ pid ‚Ì’¼Œã‚Ìƒƒ‚ƒŠ‹óŠÔ‚É‘Î‚·‚é‘‚İ
+//	æŒ‡å®šã•ã‚ŒãŸ pid ã®ç›´å¾Œã®ãƒ¡ãƒ¢ãƒªç©ºé–“ã«å¯¾ã™ã‚‹æ›¸è¾¼ã¿
 //
-void WriteMemManager::Write8P(uint pid, uint addr, uint data)
-{
-	assert(pid < ndevices - 1);
-	
-	int page = addr >> pagebits;
-	LocalSpace& ls = lsp[priority[page * ndevices + pid + 1]];
+void WriteMemManager::Write8P(uint pid, uint addr, uint data) {
+  assert(pid < ndevices - 1);
+
+  int page = addr >> pagebits;
+  LocalSpace& ls = lsp[priority[page * ndevices + pid + 1]];
 
 #ifdef PTR_IDBIT
-	if (!(ls.pages[page].ptr & idbit))
-		((uint8*)ls.pages[page].ptr)[addr & pagemask] = data;
-	else
-		(*WrFunc(ls.pages[page].ptr & ~idbit))(ls.inst, addr, data);
+  if (!(ls.pages[page].ptr & idbit))
+    ((uint8*)ls.pages[page].ptr)[addr & pagemask] = data;
+  else
+    (*WrFunc(ls.pages[page].ptr & ~idbit))(ls.inst, addr, data);
 #else
-	if (!ls.pages[page].func)
-		((uint8*)ls.pages[page].ptr)[addr & pagemask] = data;
-	else
-		(*WrFunc(ls.pages[page].ptr))(ls.inst, addr, data);
+  if (!ls.pages[page].func)
+    ((uint8*)ls.pages[page].ptr)[addr & pagemask] = data;
+  else
+    (*WrFunc(ls.pages[page].ptr))(ls.inst, addr, data);
 #endif
 }
 
 // ---------------------------------------------------------------------------
-//	‚¦‚ç[
+//	ãˆã‚‰ãƒ¼
 //
-void WriteMemManager::UndefinedWrite(void*, uint addr, uint)
-{
-	LOG2("bus: Write on undefined memory page 0x%x. (addr:0x%.4x)\n",
-			addr >> pagebits, addr);
+void WriteMemManager::UndefinedWrite(void*, uint addr, uint) {
+  LOG2("bus: Write on undefined memory page 0x%x. (addr:0x%.4x)\n", addr >> pagebits, addr);
 }

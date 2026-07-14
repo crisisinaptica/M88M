@@ -9,63 +9,51 @@
 // ---------------------------------------------------------------------------
 //	SoundBuffer2
 //
-class SoundBuffer2 : public SoundSource
-{
-public:
-	SoundBuffer2();
-	~SoundBuffer2();
+class SoundBuffer2 : public SoundSource {
+ public:
+  SoundBuffer2();
+  ~SoundBuffer2();
 
-	bool	Init(SoundSource* source, int bufsize);	// bufsize ‚ÍƒTƒ“ƒvƒ‹’PˆÊ
-	void	Cleanup();
+  bool Init(SoundSource* source, int bufsize);  // bufsize ã¯ã‚µãƒ³ãƒ—ãƒ«å˜ä½
+  void Cleanup();
 
-	int		Get(Sample* dest, int size);
-	ulong	GetRate();
-	int		GetChannels();
+  int Get(Sample* dest, int size);
+  ulong GetRate();
+  int GetChannels();
 
-	int		Fill(int samples);			// ƒoƒbƒtƒ@‚ÉÅ‘å sample •ªƒf[ƒ^‚ğ’Ç‰Á
-	bool	IsEmpty();
-	void	FillWhenEmpty(bool f);		// ƒoƒbƒtƒ@‚ª‹ó‚É‚È‚Á‚½‚ç•â[‚·‚é‚©
+  int Fill(int samples);  // ãƒãƒƒãƒ•ã‚¡ã«æœ€å¤§ sample åˆ†ãƒ‡ãƒ¼ã‚¿ã‚’è¿½åŠ 
+  bool IsEmpty();
+  void FillWhenEmpty(bool f);  // ãƒãƒƒãƒ•ã‚¡ãŒç©ºã«ãªã£ãŸã‚‰è£œå……ã™ã‚‹ã‹
 
-	int		GetAvail();
+  int GetAvail();
 
-private:
-	int		FillMain(int samples);
+ private:
+  int FillMain(int samples);
 
-	CriticalSection cs;
-	
-	SoundSource* source;
-	Sample* buffer;
-	int buffersize;						// ƒoƒbƒtƒ@‚ÌƒTƒCƒY (in samples)
-	int read;							// “ÇˆÊ’u (in samples)
-	int write;							// ‘‚«‚İˆÊ’u (in samples)
-	int ch;								// ƒ`ƒƒƒlƒ‹”(1sample = ch*Sample)
-	bool fillwhenempty;
+  CriticalSection cs;
+
+  SoundSource* source;
+  Sample* buffer;
+  int buffersize;  // ãƒãƒƒãƒ•ã‚¡ã®ã‚µã‚¤ã‚º (in samples)
+  int read;        // èª­è¾¼ä½ç½® (in samples)
+  int write;       // æ›¸ãè¾¼ã¿ä½ç½® (in samples)
+  int ch;          // ãƒãƒ£ãƒãƒ«æ•°(1sample = ch*Sample)
+  bool fillwhenempty;
 };
 
 // ---------------------------------------------------------------------------
 
-inline void SoundBuffer2::FillWhenEmpty(bool f)
-{
-	fillwhenempty = f;
-}
+inline void SoundBuffer2::FillWhenEmpty(bool f) { fillwhenempty = f; }
 
-inline ulong SoundBuffer2::GetRate()
-{
-	return source ? source->GetRate() : 0;
-}
+inline ulong SoundBuffer2::GetRate() { return source ? source->GetRate() : 0; }
 
-inline int SoundBuffer2::GetChannels()
-{
-	return source ? ch : 0;
-}
+inline int SoundBuffer2::GetChannels() { return source ? ch : 0; }
 
-inline int SoundBuffer2::GetAvail()
-{
-	int avail;
-	if (write >= read)
-		avail = write - read;
-	else
-		avail = buffersize + write - read;
-	return avail;
+inline int SoundBuffer2::GetAvail() {
+  int avail;
+  if (write >= read)
+    avail = write - read;
+  else
+    avail = buffersize + write - read;
+  return avail;
 }
-
