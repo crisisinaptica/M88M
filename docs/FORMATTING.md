@@ -63,6 +63,28 @@ line position that breaks the `g++` parse).
 
 If you add a **new** source file, author it in UTF-8 and format it.
 
+### A note on recovered mojibake
+
+Some of the "transcoded" files were not converted cleanly upstream: an
+earlier conversion **read the Shift-JIS bytes as UTF-8 with error
+replacement**, which destroyed every kanji (each lead byte became
+`U+FFFD`). The result was *valid* UTF-8 whose comments read as garbage
+(`//  �f�o�C�X`), so it silently passed as
+"already UTF-8" and skipped the lossless transcode above.
+
+Those files (20 of them, ~347 comment lines plus a handful of
+`statusdisplay.Show` strings in `diskmgr.cpp`) were repaired by recovering
+the original Japanese from each file's **clean Shift-JIS ancestor blob in
+git history** — the corruption is deterministic
+(`s.encode('shift_jis').decode('utf-8','replace')`), so every recovered
+line was re-checked by re-applying it. Only comment and string content
+changed; the code is byte-identical.
+
+The lesson for future encoding work: **"valid UTF-8" is not "correct
+UTF-8".** When touching a file that *should* contain Japanese, confirm the
+Japanese actually reads correctly — don't trust `file`/`iconv` reporting
+"UTF-8".
+
 ## Ignoring the reformat in `git blame`
 
 The initial reformat and UTF-8 transcode touched many lines mechanically
