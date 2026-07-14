@@ -70,7 +70,7 @@ void SamplingRateConverter::Clear() {
 }
 
 // ---------------------------------------------------------------------------
-//	�o�b�t�@�ɉ���ǉ�
+//	バッファに音を追加
 //
 int SamplingRateConverter::Fill(int samples) {
   CriticalSection::Lock lock(cs);
@@ -79,7 +79,7 @@ int SamplingRateConverter::Fill(int samples) {
 }
 
 int SamplingRateConverter::FillMain(int samples) {
-  // �����O�o�b�t�@�̋󂫂��v�Z
+  // リングバッファの空きを計算
   int free = buffersize - Avail();
 
   if (!fillwhenempty && (samples > free - 1)) {
@@ -89,15 +89,15 @@ int SamplingRateConverter::FillMain(int samples) {
     if (read > buffersize) read -= buffersize;
   }
 
-  // �������ނׂ��f�[�^�ʂ��v�Z
+  // 書きこむべきデータ量を計算
   samples = Min(samples, free - 1);
   if (samples > 0) {
-    // ��������
+    // 書きこむ
     if (buffersize - write >= samples) {
-      // ��x�ŏ�����ꍇ
+      // 一度で書ける場合
       source->Get(buffer + write * ch, samples);
     } else {
-      // �Q�x�ɕ����ď����ꍇ
+      // ２度に分けて書く場合
       source->Get(buffer + write * ch, buffersize - write);
       source->Get(buffer, samples - (buffersize - write));
     }
@@ -108,16 +108,16 @@ int SamplingRateConverter::FillMain(int samples) {
 }
 
 // ---------------------------------------------------------------------------
-//	�t�B���^���\�z
+//	フィルタを構築
 //
 void SamplingRateConverter::MakeFilter(ulong out) {
   ulong in = source->GetRate();
 
-  // �ϊ��O�A�ϊ��ヌ�[�g�̔�����߂�
-  // �\�[�X�� ic �{�A�b�v�T���v�����O���� LPF ���|������
-  // oc ���� 1 �Ƀ_�E���T���v�����O����
+  // 変換前、変換後レートの比を求める
+  // ソースを ic 倍アップサンプリングして LPF を掛けた後
+  // oc 分の 1 にダウンサンプリングする
 
-  if (in == 55467)  // FM �����΍�(w
+  if (in == 55467)  // FM 音源対策(w
   {
     in = 166400;
     out *= 3;
@@ -126,27 +126,27 @@ void SamplingRateConverter::MakeFilter(ulong out) {
   ic = out / g;
   oc = in / g;
 
-  // ���܂莟����������������ƁA�W���e�[�u��������ɂȂ��Ă��܂��̂łĂ��Ƃ��ɐ��x�𗎂Ƃ�
+  // あまり次元を高くしすぎると、係数テーブルが巨大になってしまうのでてけとうに精度を落とす
   while (ic > osmax && oc >= osmin) {
     ic = (ic + 1) / 2;
     oc = (oc + 1) / 2;
   }
 
-  double r = ic * in;  // r = lpf �����鎞�̃��[�g
+  double r = ic * in;  // r = lpf かける時のレート
 
-  // �J�b�g�I�t ���g��
-  double c = .95 * PI / Max(ic, oc);  // c = �J�b�g�I�t
+  // カットオフ 周波数
+  double c = .95 * PI / Max(ic, oc);  // c = カットオフ
   double fc = c * r / (2 * PI);
 
-  // �t�B���^������Ă݂�
-  // FIR LPF (���֐��̓J�C�U�[��)
-  n = (M + 1) * ic;  // n = �t�B���^�̎���
+  // フィルタを作ってみる
+  // FIR LPF (窓関数はカイザー窓)
+  n = (M + 1) * ic;  // n = フィルタの次数
 
   delete[] h2;
   h2 = new float[(ic + 1) * (M + 1)];
 
   double gain = 2 * ic * fc / r;
-  double a = 10.;  // a = �j�~��ł̌����ʂ����߂�
+  double a = 10.;  // a = 阻止域での減衰量を決める
   double d = bessel0(a);
 
   int j = 0;
@@ -171,7 +171,7 @@ void SamplingRateConverter::MakeFilter(ulong out) {
 }
 
 // ---------------------------------------------------------------------------
-//	�o�b�t�@���特��Ⴄ
+//	バッファから音を貰う
 //
 int SamplingRateConverter::Get(Sample* dest, int samples) {
   CriticalSection::Lock lock(cs);

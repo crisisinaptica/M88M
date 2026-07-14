@@ -18,14 +18,14 @@
 using namespace PC8801;
 
 // ---------------------------------------------------------------------------
-//	�����E�j��
+//	生成・破棄
 //
 Sound::Sound() : Device(0), sslist(0), mixingbuf(0), enabled(false), cfgflg(0) {}
 
 Sound::~Sound() { Cleanup(); }
 
 // ---------------------------------------------------------------------------
-//	�������Ƃ�
+//	初期化とか
 //
 bool Sound::Init(PC88* pc88, uint rate, int bufsize) {
   pc = pc88;
@@ -35,30 +35,30 @@ bool Sound::Init(PC88* pc88, uint rate, int bufsize) {
 
   if (!SetRate(rate, bufsize)) return false;
 
-  // ���ԃJ�E���^��������Ȃ��悤�ɒ���I�ɍX�V����
+  // 時間カウンタが一周しないように定期的に更新する
   pc88->AddEvent(5000, this, STATIC_CAST(TimeFunc, &Sound::UpdateCounter), 0, true);
   return true;
 }
 
 // ---------------------------------------------------------------------------
-//	���[�g�ݒ�
-//	clock:		OPN �ɗ^����N���b�N
-//	bufsize:	�o�b�t�@�� (�T���v���P��?)
+//	レート設定
+//	clock:		OPN に与えるクロック
+//	bufsize:	バッファ長 (サンプル単位?)
 //
 bool Sound::SetRate(uint rate, int bufsize) {
   mixrate = 55467;
 
-  // �e�����̃��[�g�ݒ��ύX
+  // 各音源のレート設定を変更
   for (SSNode* n = sslist; n; n = n->next) n->ss->SetRate(mixrate);
 
   enabled = false;
 
-  // �Â��o�b�t�@���폜
+  // 古いバッファを削除
   soundbuf.Cleanup();
   delete[] mixingbuf;
   mixingbuf = 0;
 
-  // �V�����o�b�t�@��p��
+  // 新しいバッファを用意
   samplingrate = rate;
   buffersize = bufsize;
   if (bufsize > 0) {
@@ -77,10 +77,10 @@ bool Sound::SetRate(uint rate, int bufsize) {
 }
 
 // ---------------------------------------------------------------------------
-//	��Еt��
+//	後片付け
 //
 void Sound::Cleanup() {
-  // �e������؂藣���B(�������̂̍폜�͍s��Ȃ�)
+  // 各音源を切り離す。(音源自体の削除は行わない)
   for (SSNode* n = sslist; n;) {
     SSNode* next = n->next;
     delete[] n;
@@ -88,7 +88,7 @@ void Sound::Cleanup() {
   }
   sslist = 0;
 
-  // �o�b�t�@���J��
+  // バッファを開放
   soundbuf.Cleanup();
   delete[] mixingbuf;
   mixingbuf = 0;
@@ -101,12 +101,12 @@ void IOCALL Sound::Reset(uint, uint) {
 }
 
 // ---------------------------------------------------------------------------
-//	������
+//	音合成
 //
 int Sound::Get(Sample* dest, int nsamples) {
   int mixsamples = Min(nsamples, buffersize);
   if (mixsamples > 0) {
-    // ����
+    // 合成
     {
       memset(mixingbuf, 0, mixsamples * 2 * sizeof(int32));
       CriticalSection::Lock lock(cs_ss);
@@ -130,10 +130,10 @@ int Sound::Get(Sample* dest, int nsamples) {
 }
 
 // ---------------------------------------------------------------------------
-//	������
+//	音合成
 //
 int Sound::Get(SampleL* dest, int nsamples) {
-  // ����
+  // 合成
   memset(dest, 0, nsamples * 2 * sizeof(int32));
   CriticalSection::Lock lock(cs_ss);
   for (SSNode* s = sslist; s; s = s->next) s->ss->Mix(dest, nsamples);
@@ -141,7 +141,7 @@ int Sound::Get(SampleL* dest, int nsamples) {
 }
 
 // ---------------------------------------------------------------------------
-//	�ݒ�X�V
+//	設定更新
 //
 void Sound::ApplyConfig(const Config* config) {
   mixthreshold = (config->flags & Config::precisemixing) ? 100 : 2000;
@@ -153,17 +153,17 @@ void Sound::ApplyConfig(const Config* config) {
 }
 
 // ---------------------------------------------------------------------------
-//	������ǉ�����
-//	Sound �����������X�g�ɁCss
-//�Ŏw�肳�ꂽ������ǉ��C 	ss �� SetRate ���Ăяo���D
+//	音源を追加する
+//	Sound が持つ音源リストに，ss
+//で指定された音源を追加， 	ss の SetRate を呼び出す．
 //
-//	arg:	ss		�ǉ����鉹�� (ISoundSource)
+//	arg:	ss		追加する音源 (ISoundSource)
 //	ret:	S_OK, E_FAIL, E_OUTOFMEMORY
 //
 bool Sound::Connect(ISoundSource* ss) {
   CriticalSection::Lock lock(cs_ss);
 
-  // �����͊��ɓo�^�ς݂��H;
+  // 音源は既に登録済みか？;
   SSNode** n;
   for (n = &sslist; *n; n = &((*n)->next)) {
     if ((*n)->ss == ss) return false;
@@ -181,9 +181,9 @@ bool Sound::Connect(ISoundSource* ss) {
 }
 
 // ---------------------------------------------------------------------------
-//	�������X�g����w�肳�ꂽ�������폜����
+//	音源リストから指定された音源を削除する
 //
-//	arg:	ss		�폜���鉹��
+//	arg:	ss		削除する音源
 //	ret:	S_OK, E_HANDLE
 //
 bool Sound::Disconnect(ISoundSource* ss) {
@@ -201,12 +201,12 @@ bool Sound::Disconnect(ISoundSource* ss) {
 }
 
 // ---------------------------------------------------------------------------
-//	�X�V����
-//	(�w�肳�ꂽ)������ Mix ���Ăяo���C���݂̎��Ԃ܂ōX�V����
-//	�����̓�����Ԃ��ς��C�����ω����钼�O�̒i�K�ŌĂяo����
-//	���x�̍������Č����\�ɂȂ�(����)�D
+//	更新処理
+//	(指定された)音源の Mix を呼び出し，現在の時間まで更新する
+//	音源の内部状態が変わり，音が変化する直前の段階で呼び出すと
+//	精度の高い音再現が可能になる(かも)．
 //
-//	arg:	src		�X�V���鉹�����w��(���̎����ł͖�������܂�)
+//	arg:	src		更新する音源を指定(今の実装では無視されます)
 //
 bool Sound::Update(ISoundSource* /*src*/) {
   uint32 currenttime = pc->GetCPUTick();
@@ -214,7 +214,7 @@ bool Sound::Update(ISoundSource* /*src*/) {
   uint32 time = currenttime - prevtime;
   if (enabled && time > mixthreshold) {
     prevtime = currenttime;
-    // nsamples = �o�ߎ���(s) * �T���v�����O���[�g
+    // nsamples = 経過時間(s) * サンプリングレート
     // sample = ticks * rate / clock / 100000
     // sample = ticks * (rate/50) / clock / 2000
 
@@ -231,7 +231,7 @@ bool Sound::Update(ISoundSource* /*src*/) {
 }
 
 // ---------------------------------------------------------------------------
-//	���܂ō������ꂽ���Ԃ́C1�T���v�������̒[��(0-1999)�����߂�
+//	今まで合成された時間の，1サンプル未満の端数(0-1999)を求める
 //
 int IFCALL Sound::GetSubsampleTime(ISoundSource* /*src*/) { return tdiff; }
 

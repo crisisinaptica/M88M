@@ -84,7 +84,7 @@ static void CopyTitleFromPath(char* dest, size_t destSize, const std::string& pa
 }  // namespace
 
 // ---------------------------------------------------------------------------
-//	�\�z�E�j��
+//	構築・破棄
 //
 DiskImageHolder::DiskImageHolder() {
   ref = 0;
@@ -94,15 +94,15 @@ DiskImageHolder::DiskImageHolder() {
 DiskImageHolder::~DiskImageHolder() { Close(); }
 
 // ---------------------------------------------------------------------------
-//	�t�@�C�����J��
+//	ファイルを開く
 //
 bool DiskImageHolder::Open(const char* filename, bool ro, bool create) {
-  // ���Ɏ����Ă���t�@�C�����ǂ������m�F
+  // 既に持っているファイルかどうかを確認
   if (Connect(filename)) return true;
 
   if (ref > 0) return false;
 
-  // �t�@�C�����J��
+  // ファイルを開く
   readonly = ro;
   playlist = false;
 
@@ -119,18 +119,18 @@ bool DiskImageHolder::Open(const char* filename, bool ro, bool create) {
 
   if (readonly || !fio.Open(filename, 0)) {
     if (fio.Open(filename, FileIO::readonly)) {
-      if (!readonly) statusdisplay.Show(100, 3000, "�ǎ��p�t�@�C���ł�");
+      if (!readonly) statusdisplay.Show(100, 3000, "読取専用ファイルです");
       readonly = true;
     } else {
-      // �V�����f�B�X�N�C���[�W�H
+      // 新しいディスクイメージ？
       if (!create || !fio.Open(filename, FileIO::create)) {
-        statusdisplay.Show(80, 3000, "�f�B�X�N�C���[�W���J���܂���");
+        statusdisplay.Show(80, 3000, "ディスクイメージを開けません");
         return false;
       }
     }
   }
 
-  // �t�@�C������o�^
+  // ファイル名を登録
   strncpy(diskname, filename, MAX_PATH - 1);
   diskname[MAX_PATH - 1] = 0;
 
@@ -141,7 +141,7 @@ bool DiskImageHolder::Open(const char* filename, bool ro, bool create) {
 }
 
 // ---------------------------------------------------------------------------
-//	�V�����f�B�X�N�C���[�W��������
+//	新しいディスクイメージを加える
 //	type:	2D 0 / 2DD 1 / 2HD 2
 //
 bool DiskImageHolder::AddDisk(const char* title, uint type) {
@@ -169,7 +169,7 @@ bool DiskImageHolder::AddDisk(const char* title, uint type) {
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�C���[�W�̏��𓾂�
+//	ディスクイメージの情報を得る
 //
 bool DiskImageHolder::ReadHeaders() {
   fio.SetLogicalOrigin(0);
@@ -184,16 +184,16 @@ bool DiskImageHolder::ReadHeaders() {
 
   ImageHeader ih;
   for (ndisks = 0; ndisks < max_disks; ndisks++) {
-    // �w�b�_�[�ǂݍ���
+    // ヘッダー読み込み
     DiskInfo& disk = disks[ndisks];
     disk.pos = fio.Tellp();
 
-    // 256+16 �� Raw �C���[�W�̍ŏ��T�C�Y
+    // 256+16 は Raw イメージの最小サイズ
     if (fio.Read(&ih, sizeof(ImageHeader)) < 256 + 16) break;
 
     if (memcmp(ih.title, "M88 RawDiskImage", 16)) {
       if (!IsValidHeader(ih)) {
-        statusdisplay.Show(90, 3000, "�C���[�W�ɖ����ȃf�[�^���܂܂�Ă��܂�");
+        statusdisplay.Show(90, 3000, "イメージに無効なデータが含まれています");
         break;
       }
 
@@ -203,7 +203,7 @@ bool DiskImageHolder::ReadHeaders() {
       fio.Seek(disk.pos + disk.size, FileIO::begin);
     } else {
       if (ndisks != 0) {
-        statusdisplay.Show(80, 3000, "READER �n�f�B�X�N�C���[�W�͘A���ł��܂���");
+        statusdisplay.Show(80, 3000, "READER 系ディスクイメージは連結できません");
         return false;
       }
 
@@ -218,7 +218,7 @@ bool DiskImageHolder::ReadHeaders() {
 }
 
 // ---------------------------------------------------------------------------
-//	m3u �v���C���X�g�̓ǂݍ���
+//	m3u プレイリストの読み込み
 //
 bool DiskImageHolder::ReadPlaylist(const char* filename) {
   FileIO list;
@@ -266,7 +266,7 @@ bool DiskImageHolder::ReadPlaylist(const char* filename) {
 }
 
 // ---------------------------------------------------------------------------
-//	�Ƃ���
+//	とじる
 //
 void DiskImageHolder::Close() {
   fio.Close();
@@ -280,7 +280,7 @@ void DiskImageHolder::Close() {
 //	Connect
 //
 bool DiskImageHolder::Connect(const char* filename) {
-  // ���Ɏ����Ă���t�@�C�����ǂ������m�F
+  // 既に持っているファイルかどうかを確認
   if (!strnicmp(diskname, filename, MAX_PATH)) {
     ref++;
     return true;
@@ -297,28 +297,28 @@ bool DiskImageHolder::Disconnect() {
 }
 
 // ---------------------------------------------------------------------------
-//	�w�b�_�[���L�����ǂ������m�F
+//	ヘッダーが有効かどうかを確認
 //
 bool DiskImageHolder::IsValidHeader(ImageHeader& ih) {
   int i;
-  // 2D �C���[�W�̏ꍇ�]�v�ȗ̈�͌��Ȃ��������Ƃɂ���
+  // 2D イメージの場合余計な領域は見なかったことにする
   if (ih.disktype == 0) memset(&ih.trackptr[84], 0, 4 * 80);
 
-  // ����: title �� 25 �����ȉ��ł��邱��
+  // 条件: title が 25 文字以下であること
   for (i = 0; i < 25 && ih.title[i]; i++);
   if (i == 25) return false;
 
-  // ����: disksize <= 4M
+  // 条件: disksize <= 4M
   if (ih.disksize > 4 * 1024 * 1024) return false;
 
-  // ����: trackptr[0-159] < disksize
+  // 条件: trackptr[0-159] < disksize
   uint trackstart = sizeof(ImageHeader);
   for (int t = 0; t < 160; t++) {
     if (ih.trackptr[t] >= ih.disksize) break;
     if (ih.trackptr[t] && ih.trackptr[t] < trackstart) trackstart = uint(ih.trackptr[t]);
   }
 
-  // ����: 32+4*84 <= trackstart
+  // 条件: 32+4*84 <= trackstart
   if (trackstart < 32 + 4 * 84) return false;
 
   return true;
@@ -363,7 +363,7 @@ bool DiskImageHolder::SetDiskSize(int index, int newsize) {
   int32 sizediff = newsize - disks[index].size;
   if (!sizediff) return true;
 
-  // �ړ�������K�v�̂���f�[�^�̃T�C�Y���v�Z����
+  // 移動させる必要のあるデータのサイズを計算する
   int32 sizemove = 0;
   for (i = index + 1; i < ndisks; i++) {
     sizemove += disks[i].size;
@@ -392,7 +392,7 @@ bool DiskImageHolder::SetDiskSize(int index, int newsize) {
 }
 
 // ---------------------------------------------------------------------------
-//	�\�z�E�j��
+//	構築・破棄
 //
 DiskManager::DiskManager() {
   for (int i = 0; i < max_drives; i++) {
@@ -407,7 +407,7 @@ DiskManager::~DiskManager() {
 }
 
 // ---------------------------------------------------------------------------
-//	������
+//	初期化
 //
 bool DiskManager::Init() {
   for (int i = 0; i < max_drives; i++) {
@@ -418,8 +418,8 @@ bool DiskManager::Init() {
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�C���[�W�����ɊJ����Ă��邩�ǂ����m�F
-//	arg:diskname	�f�B�X�N�C���[�W�̃t�@�C���l�[��
+//	ディスクイメージが既に開かれているかどうか確認
+//	arg:diskname	ディスクイメージのファイルネーム
 //
 bool DiskManager::IsImageOpen(const char* diskname) {
   CriticalSection::Lock lock(cs);
@@ -435,10 +435,10 @@ bool DiskManager::IsImageOpen(const char* diskname) {
 
 // ---------------------------------------------------------------------------
 //	Mount
-//	arg:dr			Mount ����h���C�u
-//		diskname	�f�B�X�N�C���[�W�̃t�@�C���l�[��
-//		readonly	�ǂݍ��݂̂�
-//		index		mount ����f�B�X�N�C���[�W�̔ԍ� (-1 == no disk)
+//	arg:dr			Mount するドライブ
+//		diskname	ディスクイメージのファイルネーム
+//		readonly	読み込みのみ
+//		index		mount するディスクイメージの番号 (-1 == no disk)
 //
 bool DiskManager::Mount(uint dr, const char* diskname, bool readonly, int index, bool create) {
   int i;
@@ -446,12 +446,12 @@ bool DiskManager::Mount(uint dr, const char* diskname, bool readonly, int index,
   Unmount(dr);
 
   CriticalSection::Lock lock(cs);
-  // �f�B�X�N�C���[�W�����ł� hold ����Ă��邩�ǂ������m�F
+  // ディスクイメージがすでに hold されているかどうかを確認
   DiskImageHolder* h = 0;
   for (i = 0; i < max_drives; i++) {
     if (holder[i].Connect(diskname)) {
       h = &holder[i];
-      // ���ꂩ��J���f�B�X�N�����ɊJ����Ă��Ȃ����Ƃ��m�F����
+      // これから開くディスクが既に開かれていないことを確認する
       if (index >= 0) {
         for (uint d = 0; d < max_drives; d++) {
           if ((d != dr) && (drive[d].holder == h) && (drive[d].index == index)) {
@@ -463,7 +463,7 @@ bool DiskManager::Mount(uint dr, const char* diskname, bool readonly, int index,
       break;
     }
   }
-  if (!h)  // �󂢂Ă��� holder �� hold ������
+  if (!h)  // 空いている holder に hold させる
   {
     for (i = 0; i < max_drives; i++) {
       if (!holder[i].IsOpen()) {
@@ -506,7 +506,7 @@ bool DiskManager::Mount(uint dr, const char* diskname, bool readonly, int index,
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�����O��
+//	ディスクを取り外す
 //
 bool DiskManager::Unmount(uint dr) {
   CriticalSection::Lock lock(cs);
@@ -533,12 +533,12 @@ bool DiskManager::Unmount(uint dr) {
     drv.holder->Disconnect();
     drv.holder = 0;
   }
-  if (!ret) statusdisplay.Show(50, 3000, "�f�B�X�N�̍X�V�Ɏ��s���܂���");
+  if (!ret) statusdisplay.Show(50, 3000, "ディスクの更新に失敗しました");
   return ret;
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�C���[�W��ǂݍ���
+//	ディスクイメージを読み込む
 //
 bool DiskManager::ReadDiskImage(FileIO* fio, Drive* drive) {
   uint t;
@@ -546,7 +546,7 @@ bool DiskManager::ReadDiskImage(FileIO* fio, Drive* drive) {
   fio->Read(&ih, sizeof(ImageHeader));
   if (!memcmp(ih.title, "M88 RawDiskImage", 16)) return ReadDiskImageRaw(fio, drive);
 
-  // �f�B�X�N�̃^�C�v�`�F�b�N
+  // ディスクのタイプチェック
   FloppyDisk::DiskType type;
   uint hd = 0;
   switch (ih.disktype) {
@@ -565,26 +565,26 @@ bool DiskManager::ReadDiskImage(FileIO* fio, Drive* drive) {
       break;
 
     default:
-      statusdisplay.Show(90, 3000, "�T�|�[�g���Ă��Ȃ����f�B�A�ł�");
+      statusdisplay.Show(90, 3000, "サポートしていないメディアです");
       return false;
   }
   bool readonly = drive->holder->IsReadOnly() || ih.readonly;
 
   FloppyDisk& disk = drive->disk;
   if (!disk.Init(type, readonly)) {
-    statusdisplay.Show(70, 3000, "��Ɨp�̈�����蓖�Ă邱�Ƃ��ł��܂���ł���");
+    statusdisplay.Show(70, 3000, "作業用領域を割り当てることができませんでした");
     return false;
   }
 
-  // ���݂��������̂P
+  // ごみそうじその１
   for (t = 0; t < disk.GetNumTracks(); t++) {
     if (ih.trackptr[t] >= ih.disksize) break;
   }
   if (t < 164) memset(&ih.trackptr[t], 0, (164 - t) * 4);
   if (t < (uint)Min(160, disk.GetNumTracks()))
-    statusdisplay.Show(80, 3000, "�w�b�_�[�ɖ����ȃf�[�^���܂܂�Ă��܂�");
+    statusdisplay.Show(80, 3000, "ヘッダーに無効なデータが含まれています");
 
-  // trackptr �̂��݂�����
+  // trackptr のごみそうじ
   uint trackstart = sizeof(ImageHeader);
   for (t = 0; t < 84; t++) {
     if (ih.trackptr[t] && ih.trackptr[t] < trackstart) trackstart = (uint)ih.trackptr[t];
@@ -592,7 +592,7 @@ bool DiskManager::ReadDiskImage(FileIO* fio, Drive* drive) {
   if (trackstart < sizeof(ImageHeader))
     memset(((char*)&ih) + trackstart, 0, sizeof(ImageHeader) - trackstart);
 
-  // trackptr �f�[�^�̕ۑ�
+  // trackptr データの保存
   for (t = 0; t < 164; t++) {
     drive->trackpos[t] = ih.trackptr[t];
     drive->tracksize[t] = 0;
@@ -602,7 +602,7 @@ bool DiskManager::ReadDiskImage(FileIO* fio, Drive* drive) {
     disk.FormatTrack(0, 0);
   }
 
-  // �e�g���b�N�̓ǂݍ���
+  // 各トラックの読み込み
   for (t = 0; t < disk.GetNumTracks(); t++) {
     int cy = t >> 1;
     if (type == FloppyDisk::MD2D) cy *= 2;
@@ -644,7 +644,7 @@ bool DiskManager::ReadDiskImage(FileIO* fio, Drive* drive) {
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�C���[�W (READER �`��) ��ǂݍ���
+//	ディスクイメージ (READER 形式) を読み込む
 //
 bool DiskManager::ReadDiskImageRaw(FileIO* fio, Drive* drive) {
   fio->Seek(16, FileIO::begin);
@@ -653,7 +653,7 @@ bool DiskManager::ReadDiskImageRaw(FileIO* fio, Drive* drive) {
 
   FloppyDisk& disk = drive->disk;
   if (!disk.Init(FloppyDisk::MD2D, readonly)) {
-    statusdisplay.Show(70, 3000, "��Ɨp�̈�����蓖�Ă邱�Ƃ��ł��܂���ł���");
+    statusdisplay.Show(70, 3000, "作業用領域を割り当てることができませんでした");
     return false;
   }
 
@@ -667,7 +667,7 @@ bool DiskManager::ReadDiskImageRaw(FileIO* fio, Drive* drive) {
     disk.FormatTrack(0, 0);
   }
 
-  // �e�g���b�N�̓ǂݍ���
+  // 各トラックの読み込み
   uint8 buf[256];
   FloppyDisk::IDR id;
   id.n = 1;
@@ -697,7 +697,7 @@ bool DiskManager::ReadDiskImageRaw(FileIO* fio, Drive* drive) {
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�C���[�W�̃T�C�Y���v�Z����
+//	ディスクイメージのサイズを計算する
 //
 uint DiskManager::GetDiskImageSize(Drive* drv) {
   uint disksize = sizeof(ImageHeader);
@@ -715,14 +715,14 @@ uint DiskManager::GetDiskImageSize(Drive* drv) {
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�C���[�W�̏����o��
-//	�K�v�ƂȂ�̈�͂��炩���ߊm�ۂ���Ă��邱�ƂƂ���
+//	ディスクイメージの書き出し
+//	必要となる領域はあらかじめ確保されていることとする
 //
 bool DiskManager::WriteDiskImage(FileIO* fio, Drive* drv) {
   static const uint8 typetbl[3] = {0x00, 0x10, 0x20};
   int t;
 
-  // Header �̍쐬
+  // Header の作成
   ImageHeader ih;
   memset(&ih, 0, sizeof(ImageHeader));
   strcpy(ih.title, drv->holder->GetTitle(drv->index));
@@ -761,7 +761,7 @@ bool DiskManager::WriteDiskImage(FileIO* fio, Drive* drv) {
 }
 
 // ---------------------------------------------------------------------------
-//	�g���b�N����̃C���[�W������
+//	トラック一つ分のイメージをかく
 //
 bool DiskManager::WriteTrackImage(FileIO* fio, Drive* drv, int t) {
   SectorHeader sh;
@@ -798,7 +798,7 @@ bool DiskManager::WriteTrackImage(FileIO* fio, Drive* drv, int t) {
 
 // ---------------------------------------------------------------------------
 //	Unlock
-//	Disk �ύX�錾
+//	Disk 変更宣言
 //
 void DiskManager::Modified(int dr, int tr) {
   if (0 <= tr && tr < 164 && !drive[dr].disk.IsReadOnly()) {
@@ -808,7 +808,7 @@ void DiskManager::Modified(int dr, int tr) {
 
 // ---------------------------------------------------------------------------
 //	Update
-//	�g���b�N�̈ʒu��ς����ɍX�V�ł���ύX����������
+//	トラックの位置を変えずに更新できる変更をかきこむ
 //
 void DiskManager::Update() {
   for (int d = 0; d < max_drives; d++) UpdateDrive(&drive[d]);
@@ -849,7 +849,7 @@ void DiskManager::UpdateDrive(Drive* drv) {
 }
 
 // ---------------------------------------------------------------------------
-//	�C���[�W�^�C�g���擾
+//	イメージタイトル取得
 //
 const char* DiskManager::GetImageTitle(uint dr, uint index) {
   CriticalSection::Lock lock(cs);
@@ -892,10 +892,10 @@ int DiskManager::GetCurrentDisk(uint dr) {
 }
 
 // ---------------------------------------------------------------------------
-//	�f�B�X�N�ǉ�
-//	dr		�Ώۃh���C�u
-//	title	�f�B�X�N�^�C�g��
-//	type	b1-0	�f�B�X�N�̃��f�B�A�^�C�v
+//	ディスク追加
+//	dr		対象ドライブ
+//	title	ディスクタイトル
+//	type	b1-0	ディスクのメディアタイプ
 //					00 = 2D, 01 = 2DD, 10 = 2HD
 //
 bool DiskManager::AddDisk(uint dr, const char* title, uint type) {
@@ -906,8 +906,8 @@ bool DiskManager::AddDisk(uint dr, const char* title, uint type) {
 }
 
 // ---------------------------------------------------------------------------
-//	N88-BASIC �W���t�H�[�}�b�g���|����
-//	�����ȕ��@��(^^;
+//	N88-BASIC 標準フォーマットを掛ける
+//	豪快な方法で(^^;
 //
 bool DiskManager::FormatDisk(uint dr) {
   if (!drive[dr].holder || drive[dr].disk.GetType() != FloppyDisk::MD2D) return false;
@@ -916,7 +916,7 @@ bool DiskManager::FormatDisk(uint dr) {
   uint8* buf = new uint8[80 * 16 * 256];
   if (!buf) return false;
 
-  // �t�H�[�}�b�g
+  // フォーマット
   memset(buf, 0xff, 80 * 16 * 256);
   // IPL
   buf[0] = 0xc9;
@@ -931,7 +931,7 @@ bool DiskManager::FormatDisk(uint dr) {
   buf[0x25f4a] = 0xfe;
   buf[0x25f4b] = 0xfe;
 
-  // ��������
+  // 書き込み
   FloppyDisk& disk = drive[dr].disk;
   FloppyDisk::IDR id;
   id.n = 1;

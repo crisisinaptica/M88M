@@ -2,7 +2,7 @@
 //	M88 - PC-88 Emulator.
 //	Copyright (C) cisc 1998, 1999.
 // ---------------------------------------------------------------------------
-//  ��ʐ���ƃO���t�B�b�N�X��ʍ���
+//  画面制御とグラフィックス画面合成
 // ---------------------------------------------------------------------------
 //	$Id: screen.cpp,v 1.26 2003/09/28 14:35:35 cisc Exp $
 
@@ -43,7 +43,7 @@ const int16 Screen::RegionTable[64] = {
 };
 
 // ---------------------------------------------------------------------------
-//	���F�p���b�g
+//	原色パレット
 //	RGB
 const Draw::Palette Screen::palcolor[8] = {
     {0, 0, 0},   {0, 0, 255},   {255, 0, 0},   {255, 0, 255},
@@ -56,7 +56,7 @@ const uint8 Screen::palextable[2][8] = {
 };
 
 // ---------------------------------------------------------------------------
-// �\�z/����
+// 構築/消滅
 //
 Screen::Screen(const ID& id) : Device(id) {
   CreateTable();
@@ -67,7 +67,7 @@ Screen::Screen(const ID& id) : Device(id) {
 Screen::~Screen() {}
 
 // ---------------------------------------------------------------------------
-//	������
+//	初期化
 //
 bool Screen::Init(IOBus* _bus, Memory* mem, CRTC* _crtc) {
   bus = _bus;
@@ -112,7 +112,7 @@ static inline Draw::Palette Avg(Draw::Palette a, Draw::Palette b) {
 }
 
 // ---------------------------------------------------------------------------
-//	�p���b�g���X�V
+//	パレットを更新
 //
 bool Screen::UpdatePalette(Draw* draw) {
   int pmode;
@@ -259,11 +259,11 @@ bool Screen::UpdatePalette(Draw* draw) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʃC���[�W�̍X�V
-//	arg:	region		�X�V�̈�
+//	画面イメージの更新
+//	arg:	region		更新領域
 //
 void Screen::UpdateScreen(uint8* image, int bpl, Draw::Region& region, bool refresh) {
-  // 53 53 53 GR TX  80 V2 32 CL  53 53 53 L4 (b4�`b6�̔z�u�͕ς��Ȃ�����)
+  // 53 53 53 GR TX  80 V2 32 CL  53 53 53 L4 (b4〜b6の配置は変えないこと)
   int gmode = line400 ? 1 : 0;
   gmode |= color ? 0x10 : (port53 & 0x0e);
   gmode |= line320 ? 0x20 : 0;
@@ -309,7 +309,7 @@ void Screen::UpdateScreen(uint8* image, int bpl, Draw::Region& region, bool refr
         UpdateScreen200c(image, bpl, region);
         break;  //	V1 640x200 COLOR
       case 2:
-        break;  //	V1 320x200 �͏��COLOR�Ȃ̂�B&W�͑��݂��Ȃ�
+        break;  //	V1 320x200 は常にCOLORなのでB&Wは存在しない
       case 3:
         UpdateScreen80c(image, bpl, region);
         break;  //	V1 320x200 COLOR
@@ -330,7 +330,7 @@ void Screen::UpdateScreen(uint8* image, int bpl, Draw::Region& region, bool refr
 }
 
 // ---------------------------------------------------------------------------
-//	��ʍX�V
+//	画面更新
 //
 #define WRITEC0(d, a)                                                                \
   d = (d & ~PACK(GVRAMC_BIT)) | BETable0[(a >> 4) & 15] | BETable1[(a >> 12) & 15] | \
@@ -426,7 +426,7 @@ void Screen::UpdateScreen200c(uint8* image, int bpl, Draw::Region& region) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʍX�V (200 lines  b/w)
+//	画面更新 (200 lines  b/w)
 //
 #define WRITEB0(d, a) \
   d = (d & ~PACK(GVRAMM_BIT)) | BETable1[((a >> 4) | (a >> 12) | (a >> 20)) & 15]
@@ -533,7 +533,7 @@ void Screen::UpdateScreen200b(uint8* image, int bpl, Draw::Region& region) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʍX�V (400 lines  b/w)
+//	画面更新 (400 lines  b/w)
 //
 #define WRITE400B(d, a)                                            \
   (d)[0] = ((d)[0] & ~PACK(GVRAMM_BIT)) | BETable1[(a >> 4) & 15], \
@@ -594,7 +594,7 @@ void Screen::UpdateScreen400b(uint8* image, int bpl, Draw::Region& region) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʍX�V
+//	画面更新
 //
 #define WRITE80C0(d, a) d = (d & ~PACK(GVRAMC_BIT)) | E80Table[(a >> 4) & 15]
 
@@ -682,7 +682,7 @@ void Screen::UpdateScreen80c(uint8* image, int bpl, Draw::Region& region) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʍX�V (200 lines  b/w)
+//	画面更新 (200 lines  b/w)
 //
 #define WRITE80B0(d, a) d = (d & ~PACK(GVRAMM_BIT)) | BETable1[(a >> 4) & 15]
 
@@ -783,7 +783,7 @@ void Screen::UpdateScreen80b(uint8* image, int bpl, Draw::Region& region) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʍX�V (320x200x2 color)
+//	画面更新 (320x200x2 color)
 //
 #define WRITEC320(d)                                                                           \
   m = E80SRMask[(bp1 | rp1 >> 2 | gp1 >> 4) & 3];                                              \
@@ -954,7 +954,7 @@ void Screen::UpdateScreen320c(uint8* image, int bpl, Draw::Region& region) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʍX�V (320x200x6 b/w)
+//	画面更新 (320x200x6 b/w)
 //
 #define WRITEB320(d, a) d = (d & ~PACK(GVRAMM_BIT)) | BE80Table[a & 3]
 
@@ -1085,7 +1085,7 @@ void Screen::UpdateScreen320b(uint8* image, int bpl, Draw::Region& region) {
 
 // ---------------------------------------------------------------------------
 //	Out 30
-//	b1	CRT ���[�h�R���g���[��
+//	b1	CRT モードコントロール
 //
 void IOCALL Screen::Out30(uint, uint data) {
   //	uint i = port30 ^ data;
@@ -1181,7 +1181,7 @@ void IOCALL Screen::Out31(uint, uint data) {
 
 // ---------------------------------------------------------------------------
 //	Out 32
-//	b5	�p���b�g���[�h
+//	b5	パレットモード
 //
 void IOCALL Screen::Out32(uint, uint data) {
   uint i = port32 ^ data;
@@ -1194,8 +1194,8 @@ void IOCALL Screen::Out32(uint, uint data) {
 // ---------------------------------------------------------------------------
 //	Out 33
 //	b7	0...N/N80,     1...N80V2
-//	b3	0...Text>Grph�C1...Grph>Text
-//	b2	0...Gr1 > Gr2�C1...Gr2 > Gr1
+//	b3	0...Text>Grph，1...Grph>Text
+//	b2	0...Gr1 > Gr2，1...Gr2 > Gr1
 //
 void IOCALL Screen::Out33(uint, uint data) {
   if (n80mode) {
@@ -1211,7 +1211,7 @@ void IOCALL Screen::Out33(uint, uint data) {
 
 // ---------------------------------------------------------------------------
 //	Out 52
-//	�o�b�N�O���E���h�J���[(�f�W�^��)�̎w��
+//	バックグラウンドカラー(デジタル)の指定
 //
 void IOCALL Screen::Out52(uint, uint data) {
   if (!(port32 & 0x20)) {
@@ -1225,7 +1225,7 @@ void IOCALL Screen::Out52(uint, uint data) {
 
 // ---------------------------------------------------------------------------
 //	Out 53
-//	��ʏd�˂��킹�̐���
+//	画面重ねあわせの制御
 //
 void IOCALL Screen::Out53(uint, uint data) {
   if (!n80mode) {
@@ -1259,7 +1259,7 @@ void IOCALL Screen::Out53(uint, uint data) {
         displaygraphics = ((data & mask53) != mask53 && (port31 & 8) != 0);
       }
     }
-    port53 = data;  //	��ʃ��[�h���ύX�����\���ɔ����C�l�͏�ɑS�r�b�g�ۑ�
+    port53 = data;  //	画面モードが変更される可能性に備え，値は常に全ビット保存
   }
 }
 
@@ -1312,7 +1312,7 @@ void IOCALL Screen::Out55to5b(uint port, uint data) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ʏ���
+//	画面消去
 //
 void Screen::ClearScreen(uint8* image, int bpl) {
   // COLOR
@@ -1357,7 +1357,7 @@ void Screen::ClearScreen(uint8* image, int bpl) {
 }
 
 // ---------------------------------------------------------------------------
-//	�ݒ�X�V
+//	設定更新
 //
 void Screen::ApplyConfig(const Config* config) {
   fv15k = config->IsFV15k();
@@ -1372,7 +1372,7 @@ void Screen::ApplyConfig(const Config* config) {
 }
 
 // ---------------------------------------------------------------------------
-//	Table �쐬
+//	Table 作成
 //
 packed Screen::BETable0[1 << sizeof(packed)] = {(packed)-1};
 packed Screen::BETable1[1 << sizeof(packed)];
@@ -1438,7 +1438,7 @@ void Screen::CreateTable() {
 }
 
 // ---------------------------------------------------------------------------
-//	��ԕۑ�
+//	状態保存
 //
 uint IFCALL Screen::GetStatusSize() { return sizeof(Status); }
 

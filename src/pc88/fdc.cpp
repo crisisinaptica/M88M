@@ -22,7 +22,7 @@
 using namespace PC8801;
 
 // ---------------------------------------------------------------------------
-//	�\�z/����
+//	構築/消滅
 //
 FDC::FDC(const ID& id) : Device(id) {
   buffer = 0;
@@ -40,7 +40,7 @@ FDC::FDC(const ID& id) : Device(id) {
 FDC::~FDC() { delete[] buffer; }
 
 // ---------------------------------------------------------------------------
-//	������
+//	初期化
 //
 bool FDC::Init(DiskManager* dm, Scheduler* s, IOBus* b, int ip, int sp) {
   diskmgr = dm;
@@ -64,7 +64,7 @@ bool FDC::Init(DiskManager* dm, Scheduler* s, IOBus* b, int ip, int sp) {
 }
 
 // ---------------------------------------------------------------------------
-//	�ݒ蔽�f
+//	設定反映
 //
 void FDC::ApplyConfig(const Config* cfg) {
   diskwait = !(cfg->flag2 & Config::fddnowait);
@@ -72,15 +72,15 @@ void FDC::ApplyConfig(const Config* cfg) {
 }
 
 // ---------------------------------------------------------------------------
-//	�h���C�u����
+//	ドライブ制御
 //	0f4h/out	b5  b4  b3  b2  b1  b0
 //				CLK DSI TD1 TD0 RV1 RV0
 //
-//	RVx:	�h���C�u�̃��[�h
+//	RVx:	ドライブのモード
 //			0: 2D/2DD
 //			1: 2HD
 //
-//	TDx:	�h���C�u�̃g���b�N���x
+//	TDx:	ドライブのトラック密度
 //			0: 48TPI (2D)
 //			1: 96TPI (2DD/2HD)
 //
@@ -105,7 +105,7 @@ void IOCALL FDC::DriveControl(uint, uint data) {
 
 // ---------------------------------------------------------------------------
 //	FDC::Intr
-//	���荞�ݔ���
+//	割り込み発生
 //
 inline void FDC::Intr(bool i) { bus->Out(pintr, i); }
 
@@ -128,38 +128,38 @@ void IOCALL FDC::Reset(uint, uint) {
 
 // ---------------------------------------------------------------------------
 //	FDC::Status
-//	�X�e�[�^�X���W�X�^
+//	ステータスレジスタ
 //
 //	MSB                         LSB
 //	RQM DIO NDM CB  D3B D2B D1B D0B
 //
-//	CB  = idlephase �ȊO
+//	CB  = idlephase 以外
 //	NDM = E-Phase
-//	DIO = 0 �Ȃ� CPU->FDC (Put)  1 �Ȃ� FDC->CPU (Get)
-//	RQM = �f�[�^�̑��M�E��M�̗p�ӂ��ł���
+//	DIO = 0 なら CPU->FDC (Put)  1 なら FDC->CPU (Get)
+//	RQM = データの送信・受信の用意ができた
 //
 uint IOCALL FDC::Status(uint) { return seekstate | status; }
 
 // ---------------------------------------------------------------------------
 //	FDC::SetData
-//	CPU ���� FDC �Ƀf�[�^�𑗂�
+//	CPU から FDC にデータを送る
 //
 void IOCALL FDC::SetData(uint, uint d) {
-  // �󂯎���󋵂��`�F�b�N
+  // 受け取れる状況かチェック
   if ((status & (S_RQM | S_DIO)) == S_RQM) {
     data = d;
     status &= ~S_RQM;
     Intr(false);
 
     switch (phase) {
-      // �R�}���h���󂯎��
+      // コマンドを受け取る
       case idlephase:
         LOG1("\n[%.2x] ", data);
         command = data;
         (this->*CommandTable[command & 31])();
         break;
 
-      // �R�}���h�̃p�����[�^���󂯎��
+      // コマンドのパラメータを受け取る
       case commandphase:
         *bufptr++ = data;
         if (--count)
@@ -168,7 +168,7 @@ void IOCALL FDC::SetData(uint, uint d) {
           (this->*CommandTable[command & 31])();
         break;
 
-      // E-Phase (�]����)
+      // E-Phase (転送中)
       case execwritephase:
         *bufptr++ = data;
         if (--count) {
@@ -179,13 +179,13 @@ void IOCALL FDC::SetData(uint, uint d) {
         }
         break;
 
-      // E-Phase (��r��)
+      // E-Phase (比較中)
       case execscanphase:
         if (data != 0xff) {
           if (((command & 31) == 0x11 && *bufptr != data) ||
               ((command & 31) == 0x19 && *bufptr > data) ||
               ((command & 31) == 0x1d && *bufptr < data)) {
-            // �����ɍ���Ȃ�
+            // 条件に合わない
             result &= ~ST2_SH;
           }
         }
@@ -212,7 +212,7 @@ uint IOCALL FDC::GetData(uint) {
     status &= ~S_RQM;
 
     switch (phase) {
-      // ���]���g�E�t�F�C�Y
+      // リゾルト・フェイズ
       case resultphase:
         data = *bufptr++;
         LOG1(" %.2x", data);
@@ -224,7 +224,7 @@ uint IOCALL FDC::GetData(uint) {
         }
         break;
 
-      // E-Phase(�]����)
+      // E-Phase(転送中)
       case execreadphase:
         //			LOG1("ex= %d\n", scheduler->GetTime());
         //			LOG0("*");
@@ -243,7 +243,7 @@ uint IOCALL FDC::GetData(uint) {
 }
 
 // ---------------------------------------------------------------------------
-//	TC (�]���I��)
+//	TC (転送終了)
 //
 uint IOCALL FDC::TC(uint) {
   if (accepttc) {
@@ -257,7 +257,7 @@ uint IOCALL FDC::TC(uint) {
 }
 
 // ---------------------------------------------------------------------------
-//	I-PHASE (�R�}���h�҂�)
+//	I-PHASE (コマンド待ち)
 //
 void FDC::ShiftToIdlePhase() {
   phase = idlephase;
@@ -272,7 +272,7 @@ void FDC::ShiftToIdlePhase() {
 }
 
 // ---------------------------------------------------------------------------
-//	C-PHASE (�p�����[�^�҂�)
+//	C-PHASE (パラメータ待ち)
 //
 void FDC::ShiftToCommandPhase(int nbytes) {
   phase = commandphase;
@@ -347,7 +347,7 @@ void FDC::ShiftToResultPhase(int nbytes) {
 }
 
 // ---------------------------------------------------------------------------
-//	R/W DATA �n resultphase (ST0/ST1/ST2/C/H/R/N)
+//	R/W DATA 系 resultphase (ST0/ST1/ST2/C/H/R/N)
 
 void FDC::ShiftToResultPhase7() {
   buffer[0] = (result & 0xf8) | (hdue & 7);
@@ -362,7 +362,7 @@ void FDC::ShiftToResultPhase7() {
 }
 
 // ---------------------------------------------------------------------------
-//	command �� EOT ���Q�l�Ƀ��R�[�h����
+//	command や EOT を参考にレコード増加
 //
 bool FDC::IDIncrement() {
   //	LOG0("IDInc");
@@ -391,7 +391,7 @@ bool FDC::IDIncrement() {
 }
 
 // ---------------------------------------------------------------------------
-//	�^�C�}�[
+//	タイマー
 //
 void FDC::SetTimer(Phase p, int ticks) {
   t_phase = p;
@@ -439,7 +439,7 @@ void FDC::CmdReadData() {
   switch (phase) {
     case idlephase:
       LOG0((command & 31) == 12 ? "ReadDeletedData" : "ReadData ");
-      ShiftToCommandPhase(8);  // �p�����[�^�� 8 ��
+      ShiftToCommandPhase(8);  // パラメータは 8 個
       return;
 
     case commandphase:
@@ -495,7 +495,7 @@ void FDC::CmdScanEqual() {
 
     case commandphase:
       GetSectorParameters();
-      dtl = dtl | 0x100;  // STP �p�����[�^�DDTL �Ƃ��Ė����Ȓl��������D
+      dtl = dtl | 0x100;  // STP パラメータ．DTL として無効な値を代入する．
       SetTimer(executephase, 200);
       return;
 
@@ -524,7 +524,7 @@ void FDC::CmdScanEqual() {
       return;
 
     case timerphase:
-      // �I���C�݂���Ȃ������`
+      // 終了，みつかんなかった〜
       result = ST1_EN | ST2_SN;
       ShiftToResultPhase7();
       return;
@@ -540,7 +540,7 @@ void FDC::ReadData(bool deleted, bool scan) {
   CriticalSection::Lock lock(diskmgr->GetCS());
   result = CheckCondition(false);
   if (result & ST1_MA) {
-    // �f�B�X�N�������ꍇ�C100ms ��ɍĒ���
+    // ディスクが無い場合，100ms 後に再挑戦
     SetTimer(executephase, 10000);
     LOG0("Disk not mounted: Retry\n");
     return;
@@ -614,7 +614,7 @@ void FDC::CmdRecalibrate() {
 }
 
 // ---------------------------------------------------------------------------
-//	�w��̃h���C�u���V�[�N����
+//	指定のドライブをシークする
 //
 void FDC::Seek(uint dr, uint cy) {
   dr &= 3;
@@ -800,11 +800,11 @@ void FDC::CmdWriteData() {
         SetTimer(timerphase, 20);
         return;
       }
-      SetTimer(executephase, 500);  // ���ۂ� CRC, GAP �̏������݂��I���܂ŗP�\������͂�
+      SetTimer(executephase, 500);  // 実際は CRC, GAP の書き込みが終わるまで猶予があるはず
       return;
 
     case timerphase:
-      // ���̃Z�N�^���������Ȃ�
+      // 次のセクタを処理しない
       result = ST0_AT | ST1_EN;
       ShiftToResultPhase7();
       return;
@@ -813,7 +813,7 @@ void FDC::CmdWriteData() {
       DelTimer();
       LOG1("\tTC at 0x%x byte\n", bufptr - buffer);
       if (prevphase == execwritephase) {
-        // �]�����H
+        // 転送中？
         LOG0("flush");
         memset(bufptr, 0, count);
         WriteData((command & 31) == 9);
@@ -971,7 +971,7 @@ void FDC::CmdReadDiagnostic() {
     int ct;
     case idlephase:
       LOG0("ReadDiagnostic ");
-      ShiftToCommandPhase(8);  // �p�����[�^�� 8 ��
+      ShiftToCommandPhase(8);  // パラメータは 8 個
       readdiagptr = 0;
       return;
 
@@ -1034,7 +1034,7 @@ void FDC::ReadDiagnostic() {
     }
 
     if (result & ST1_MA) {
-      // �f�B�X�N�������ꍇ�C100ms ��ɍĒ���
+      // ディスクが無い場合，100ms 後に再挑戦
       LOG0("Disk not mounted: Retry\n");
       SetTimer(executephase, 10000);
       return;
@@ -1060,7 +1060,7 @@ void FDC::ReadDiagnostic() {
 }
 
 // ---------------------------------------------------------------------------
-//	Read/Write ���삪���s�\���ǂ������m�F
+//	Read/Write 操作が実行可能かどうかを確認
 //
 uint FDC::CheckCondition(bool write) {
   uint dr = hdu & 3;
@@ -1075,7 +1075,7 @@ uint FDC::CheckCondition(bool write) {
 }
 
 // ---------------------------------------------------------------------------
-//	Read/Write Data �n�̃p�����[�^�𓾂�
+//	Read/Write Data 系のパラメータを得る
 //
 void FDC::GetSectorParameters() {
   LOG8("(%.2x %.2x %.2x %.2x %.2x %.2x %.2x %.2x)\n", buffer[0], buffer[1], buffer[2], buffer[3],
@@ -1092,7 +1092,7 @@ void FDC::GetSectorParameters() {
 }
 
 // ---------------------------------------------------------------------------
-//	��ԕۑ�
+//	状態保存
 //
 uint IFCALL FDC::GetStatusSize() { return sizeof(Snapshot); }
 

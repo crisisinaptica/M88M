@@ -54,7 +54,7 @@ class Sound : public Device, public ISoundControl, protected SoundSourceL {
 
  protected:
   uint mixrate;
-  uint samplingrate;  // �T���v�����O���[�g
+  uint samplingrate;  // サンプリングレート
   uint rate50;        // samplingrate / 50
 
  private:

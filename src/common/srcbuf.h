@@ -13,7 +13,7 @@ class SamplingRateConverter : public SoundSource {
   SamplingRateConverter();
   ~SamplingRateConverter();
 
-  bool Init(SoundSourceL* source, int bufsize, ulong outrate);  // bufsize �̓T���v���P��
+  bool Init(SoundSourceL* source, int bufsize, ulong outrate);  // bufsize はサンプル単位
   void Cleanup();
 
   int Get(Sample* dest, int size);
@@ -21,11 +21,11 @@ class SamplingRateConverter : public SoundSource {
   int GetChannels();
   int GetAvail();
 
-  int Fill(int samples);  // �o�b�t�@�ɍő� sample ���f�[�^��ǉ�
+  int Fill(int samples);  // バッファに最大 sample 分データを追加
   bool IsEmpty();
   void FillWhenEmpty(bool f);
   void Clear();
-  // �o�b�t�@����ɂȂ������[���邩
+  // バッファが空になったら補充するか
 
  private:
   enum {
@@ -42,10 +42,10 @@ class SamplingRateConverter : public SoundSource {
   SampleL* buffer;
   float* h2;
 
-  int buffersize;  // �o�b�t�@�̃T�C�Y (in samples)
-  int read;        // �Ǎ��ʒu (in samples)
-  int write;       // �������݈ʒu (in samples)
-  int ch;          // �`���l����(1sample = ch*Sample)
+  int buffersize;  // バッファのサイズ (in samples)
+  int read;        // 読込位置 (in samples)
+  int write;       // 書き込み位置 (in samples)
+  int ch;          // チャネル数(1sample = ch*Sample)
   bool fillwhenempty;
 
   int n;
@@ -68,7 +68,7 @@ inline ulong SamplingRateConverter::GetRate() { return source ? outputrate : 0; 
 inline int SamplingRateConverter::GetChannels() { return source ? ch : 0; }
 
 // ---------------------------------------------------------------------------
-//	�o�b�t�@���󂩁C��ɋ߂���Ԃ�?
+//	バッファが空か，空に近い状態か?
 //
 inline int SamplingRateConverter::Avail() {
   if (write >= read)

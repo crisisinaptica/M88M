@@ -11,15 +11,15 @@
 #include "schedule.h"
 
 // ---------------------------------------------------------------------------
-//	�g�p���� Z80 �G���W���̎�ނ����߂�
-//	�W���ł� C++ �ł� Z80 �G���W���� Release �łł̓R���p�C�����Ȃ��ݒ��
-//	�Ȃ��Ă���̂Œ��ӁI
+//	使用する Z80 エンジンの種類を決める
+//	標準では C++ 版の Z80 エンジンは Release 版ではコンパイルしない設定に
+//	なっているので注意！
 //
 #ifdef USE_Z80_X86
-#define CPU_Z80X86  // x86 �ł� Z80 �G���W�����g�p����
+#define CPU_Z80X86  // x86 版の Z80 エンジンを使用する
 #endif
-// #define 	CPU_TEST			// 2 �� Z80
-// �G���W�����r���s���� #define 	CPU_DEBUG			// Z80 �G���W���e�X�g�p
+// #define 	CPU_TEST			// 2 つの Z80
+// エンジンを比較実行する #define 	CPU_DEBUG			// Z80 エンジンテスト用
 
 #ifdef CPU_Z80X86
 #include "Z80_x86.h"
@@ -36,7 +36,7 @@
 #endif
 
 // ---------------------------------------------------------------------------
-//	���錾
+//	仮宣言
 //
 class DiskManager;
 class TapeManager;
@@ -63,7 +63,7 @@ class Mouse;
 }  // namespace PC8801
 
 // ---------------------------------------------------------------------------
-//	PC8801 �N���X
+//	PC8801 クラス
 //
 class PC88 : public Scheduler, public ICPUTime {
  public:
@@ -128,9 +128,9 @@ class PC88 : public Scheduler, public ICPUTime {
     pirq,     // IRQ
     piack,    // interrupt acknowledgement
     vrtc,     // vertical retrace
-    popnio,   // OPN �̓��o�̓|�[�g 1
-    popnio2,  // OPN �̓��o�̓|�[�g 2 (�A��)
-    psioin,   // SIO �֌W
+    popnio,   // OPN の入出力ポート 1
+    popnio2,  // OPN の入出力ポート 2 (連番)
+    psioin,   // SIO 関係
     psioreq,
     ptimesync,
     portend
@@ -139,7 +139,7 @@ class PC88 : public Scheduler, public ICPUTime {
     pres2 = 0x100,
     pirq2,
     piac2,
-    pfdstat,  // FD �̓���� (b0-1 = LAMP, b2-3 = MODE, b4=SEEK)
+    pfdstat,  // FD の動作状況 (b0-1 = LAMP, b2-3 = MODE, b4=SEEK)
     portend2
   };
 

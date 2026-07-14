@@ -19,7 +19,7 @@
 using namespace PC8801;
 
 // ---------------------------------------------------------------------------
-//	�\�z�E�j��
+//	構築・破棄
 //
 SubSystem::SubSystem(const ID& id) : Device(id), mm(0), mid(-1), rom(0) { cw_m = cw_s = 0x80; }
 
@@ -29,7 +29,7 @@ SubSystem::~SubSystem() {
 }
 
 // ---------------------------------------------------------------------------
-//	������
+//	初期化
 //
 bool SubSystem::Init(MemoryManager* _mm) {
   mm = _mm;
@@ -43,7 +43,7 @@ bool SubSystem::Init(MemoryManager* _mm) {
 }
 
 // ---------------------------------------------------------------------------
-//	������������
+//	メモリ初期化
 //
 bool SubSystem::InitMemory() {
   const uint pagesize = 1 << MemoryManagerBase::pagebits;
@@ -71,7 +71,7 @@ bool SubSystem::InitMemory() {
 }
 
 // ---------------------------------------------------------------------------
-//	ROM �ǂݍ���
+//	ROM 読み込み
 //
 bool SubSystem::LoadROM() {
   memset(rom, 0xff, 0x2000);
@@ -94,8 +94,8 @@ bool SubSystem::LoadROM() {
 
 // ---------------------------------------------------------------------------
 //	SubSystem::PatchROM
-//	���[�^�[�̉�]�҂����ȗ�����p�b�`�𓖂Ă�
-//	�ʂɂ��ĂȂ��Ă��N�����x���Ȃ邾���Ȃ񂾂��ǂˁD
+//	モーターの回転待ちを省略するパッチを当てる
+//	別にあてなくても起動が遅くなるだけなんだけどね．
 //
 void SubSystem::PatchROM() {
   if (rom[0xfb] == 0xcd && rom[0xfc] == 0xb4 && rom[0xfd] == 0x02) {
@@ -115,12 +115,12 @@ void IOCALL SubSystem::Reset(uint, uint) {
 }
 
 // ---------------------------------------------------------------------------
-//	���荞�ݎ�
+//	割り込み受理
 //
 uint IOCALL SubSystem::IntAck(uint) { return 0x00; }
 
 // ---------------------------------------------------------------------------
-//	Main �� PIO
+//	Main 側 PIO
 //
 void IOCALL SubSystem::M_Set0(uint, uint data) {
   idlecount = 0;
@@ -167,7 +167,7 @@ uint IOCALL SubSystem::M_Read2(uint) {
 }
 
 // ---------------------------------------------------------------------------
-//	Sub �� PIO
+//	Sub 側 PIO
 //
 void IOCALL SubSystem::S_Set0(uint, uint data) {
   idlecount = 0;
@@ -224,7 +224,7 @@ bool SubSystem::IsBusy() {
 }
 
 // ---------------------------------------------------------------------------
-//	��ԕۑ�
+//	状態保存
 //
 uint IFCALL SubSystem::GetStatusSize() { return sizeof(Status); }
 

@@ -15,7 +15,7 @@
 #include "diag.h"
 
 // ---------------------------------------------------------------------------
-//	�}�N�� 1
+//	マクロ 1
 //
 #define RegA (reg.r.b.a)
 #define RegB (reg.r.b.b)
@@ -45,10 +45,10 @@ static int testcount[24];
 #endif
 
 // ---------------------------------------------------------------------------
-//	�R���X�g���N�^�E�f�X�g���N�^
+//	コンストラクタ・デストラクタ
 //
 Z80C::Z80C(const ID& id) : Device(id) {
-  /* �e�[�u�������� */
+  /* テーブル初期化*/
   ref_h[USEHL] = &RegH;
   ref_l[USEHL] = &RegL;
   ref_h[USEIX] = &reg.r.b.xh;
@@ -100,7 +100,7 @@ Z80C::~Z80C() {
 #define PAGESMASK ((1 << (16 - pagebits)) - 1)
 
 // ---------------------------------------------------------------------------
-//	PC �ǂݏ���
+//	PC 読み書き
 //
 void Z80C::SetPC(uint newpc) {
   MemoryPage& page = rdpages[(newpc >> pagebits) & PAGESMASK];
@@ -173,7 +173,7 @@ inline void Z80C::JumpR() {
 }
 
 // ---------------------------------------------------------------------------
-//	�C���X�g���N�V�����ǂݍ���
+//	インストラクション読み込み
 //
 inline uint Z80C::Fetch8() {
   DEBUGCOUNT(0);
@@ -211,7 +211,7 @@ uint Z80C::Fetch16B() {
 }
 
 // ---------------------------------------------------------------------------
-//	WAIT ���[�h�ݒ�
+//	WAIT モード設定
 //
 void Z80C::Wait(bool wait) {
   if (wait)
@@ -221,7 +221,7 @@ void Z80C::Wait(bool wait) {
 }
 
 // ---------------------------------------------------------------------------
-//  CPU ������
+//  CPU 初期化
 //
 bool Z80C::Init(MemoryManager* mem, IOBus* _bus, int iack) {
   bus = _bus, intack = iack;
@@ -237,7 +237,7 @@ bool Z80C::Init(MemoryManager* mem, IOBus* _bus, int iack) {
 }
 
 // ---------------------------------------------------------------------------
-//  �P���ߎ��s
+//  １命令実行
 //
 int Z80C::ExecOne() {
   execcount += clockcount;
@@ -248,7 +248,7 @@ int Z80C::ExecOne() {
 }
 
 // ---------------------------------------------------------------------------
-//  ���ߐ��s
+//  命令遂行
 //
 int Z80C::Exec(int clocks) {
   SingleStep();
@@ -268,7 +268,7 @@ int Z80C::Exec(int clocks) {
 }
 
 // ---------------------------------------------------------------------------
-//  ���ߐ��s
+//  命令遂行
 //
 int Z80C::ExecSingle(Z80C* first, Z80C* second, int clocks) {
   int c = first->GetCount();
@@ -289,7 +289,7 @@ int Z80C::ExecSingle(Z80C* first, Z80C* second, int clocks) {
 }
 
 // ---------------------------------------------------------------------------
-//	2CPU ���s
+//	2CPU 実行
 //
 int Z80C::ExecDual(Z80C* first, Z80C* second, int count) {
   currentcpu = second;
@@ -314,7 +314,7 @@ int Z80C::ExecDual(Z80C* first, Z80C* second, int count) {
 }
 
 // ---------------------------------------------------------------------------
-//	2CPU ���s
+//	2CPU 実行
 //
 int Z80C::ExecDual2(Z80C* first, Z80C* second, int count) {
   currentcpu = second;
@@ -339,7 +339,7 @@ int Z80C::ExecDual2(Z80C* first, Z80C* second, int count) {
 }
 
 // ---------------------------------------------------------------------------
-//	�Е����s
+//	片方実行
 //
 int Z80C::Exec0(int stop, int other) {
   int clocks = stop - GetCount();
@@ -366,7 +366,7 @@ int Z80C::Exec0(int stop, int other) {
 }
 
 // ---------------------------------------------------------------------------
-//	�Е����s
+//	片方実行
 //
 int Z80C::Exec1(int stop, int other) {
   int clocks = stop - GetCount();
@@ -394,19 +394,19 @@ int Z80C::Exec1(int stop, int other) {
 }
 
 // ---------------------------------------------------------------------------
-//	�����`�F�b�N
+//	同期チェック
 //
 bool Z80C::Sync() {
-  // �����Е���CPU�����x��Ă��邩�H
+  // もう片方のCPUよりも遅れているか？
   if (GetCount() - delaycount <= 1) return true;
-  // �i��ł����ꍇ Exec0 �𔲂���
+  // 進んでいた場合 Exec0 を抜ける
   execcount += clockcount << eshift;
   clockcount = 0;
   return false;
 }
 
 // ---------------------------------------------------------------------------
-//	Exec ��r���Œ��f
+//	Exec を途中で中断
 //
 void Z80C::Stop(int count) {
   execcount = stopcount = GetCount() + count;
@@ -417,12 +417,12 @@ Z80C* Z80C::currentcpu;
 int Z80C::cbase;
 
 // ---------------------------------------------------------------------------
-//	1 ���ߎ��s
+//	1 命令実行
 //
 inline void Z80C::SingleStep() { SingleStep(Fetch8()); }
 
 // ---------------------------------------------------------------------------
-//	I/O �����̒�` -----------------------------------------------------------
+//	I/O 処理の定義 -----------------------------------------------------------
 
 inline uint Z80C::Read8(uint addr) {
   addr &= 0xffff;
@@ -459,7 +459,7 @@ inline void Z80C::Write8(uint addr, uint data) {
 }
 
 inline uint Z80C::Read16(uint addr) {
-#ifdef ALLOWBOUNDARYACCESS  // ���[�h���E���z����A�N�Z�X�������ꍇ
+#ifdef ALLOWBOUNDARYACCESS  // ワード境界を越えるアクセスを許す場合
   addr &= 0xffff;
   MemoryPage& page = rdpages[addr >> pagebits];
 #ifdef PTR_IDBIT
@@ -478,7 +478,7 @@ inline uint Z80C::Read16(uint addr) {
 
 inline void Z80C::Write16(uint addr, uint data) {
   DEBUGCOUNT(15);
-#ifdef ALLOWBOUNDARYACCESS  // ���[�h���E���z����A�N�Z�X�������ꍇ
+#ifdef ALLOWBOUNDARYACCESS  // ワード境界を越えるアクセスを許す場合
   addr &= 0xffff;
   MemoryPage& page = wrpages[addr >> pagebits];
 #ifdef PTR_IDBIT
@@ -507,7 +507,7 @@ inline void Z80C::Outp(uint port, uint data) {
 }
 
 // ---------------------------------------------------------------------------
-//	�t���O��` ---------------------------------------------------------------
+//	フラグ定義 ---------------------------------------------------------------
 
 #define CF (uint8(1 << 0))
 #define NF (uint8(1 << 1))
@@ -519,7 +519,7 @@ inline void Z80C::Outp(uint port, uint data) {
 #define WF (uint8(1 << 3))
 
 // ---------------------------------------------------------------------------
-//	�}�N���Q -----------------------------------------------------------------
+//	マクロ群 -----------------------------------------------------------------
 
 #define RegA (reg.r.b.a)
 #define RegB (reg.r.b.b)
@@ -553,7 +553,7 @@ inline void Z80C::Outp(uint port, uint data) {
       SetXF(n)
 
 // ---------------------------------------------------------------------------
-//  ���Z�b�g
+//  リセット
 //
 void IOCALL Z80C::Reset(uint, uint) {
   memset(&reg, 0, sizeof(reg));
@@ -568,7 +568,7 @@ void IOCALL Z80C::Reset(uint, uint) {
   instlim = 0;
   instbase = 0;
 
-  //	SetFlags(0xff, 0);		/* �t���O���Z�b�g */
+  //	SetFlags(0xff, 0);		/* フラグリセット */
   reg.intmode = 0; /* IM0 */
   SetPC(0);        /* pc, sp = 0 */
   RegSP = 0;
@@ -588,7 +588,7 @@ void IOCALL Z80C::Reset(uint, uint) {
 }
 
 // ---------------------------------------------------------------------------
-//  �������荞��
+//  強制割り込み
 //
 void IOCALL Z80C::NMI(uint, uint) {
   reg.iff2 = reg.iff1;
@@ -599,7 +599,7 @@ void IOCALL Z80C::NMI(uint, uint) {
 }
 
 // ---------------------------------------------------------------------------
-//	���荞��
+//	割り込む
 //
 void Z80C::TestIntr() {
   if (reg.iff1 && intr) {
@@ -634,7 +634,7 @@ void Z80C::TestIntr() {
 }
 
 // ---------------------------------------------------------------------------
-//  ����֐� -----------------------------------------------------------------
+//  分岐関数 -----------------------------------------------------------------
 
 inline void Z80C::Call() {
   uint d = Fetch16();
@@ -644,7 +644,7 @@ inline void Z80C::Call() {
 }
 
 // ---------------------------------------------------------------------------
-//	�A�N�Z�X�⏕�֐� ---------------------------------------------------------
+//	アクセス補助関数 ---------------------------------------------------------
 
 void Z80C::SetM(uint n) {
   if (index_mode == USEHL)
@@ -677,7 +677,7 @@ inline void Z80C::SetAF(uint n) {
 }
 
 // ---------------------------------------------------------------------------
-//	�X�^�b�N�֐� -------------------------------------------------------------
+//	スタック関数 -------------------------------------------------------------
 
 inline void Z80C::Push(uint n) {
   RegSP -= 2;
@@ -691,7 +691,7 @@ inline uint Z80C::Pop() {
 }
 
 // ---------------------------------------------------------------------------
-//	�Z�p���Z�֐� -------------------------------------------------------------
+//	算術演算関数 -------------------------------------------------------------
 
 void Z80C::ADDA(uint8 n) {
   fx = uint(RegA) * 2;
@@ -825,7 +825,7 @@ void Z80C::SBCHL(uint y) {
 }
 
 // ---------------------------------------------------------------------------
-//	���[�e�[�g�E�V�t�g���� ---------------------------------------------------
+//	ローテート・シフト命令 ---------------------------------------------------
 
 uint8 Z80C::RLC(uint8 d) {
   uint8 f = (d & 0x80) ? CF : 0;
@@ -892,7 +892,7 @@ uint8 Z80C::SRL(uint8 d) {
 }
 
 // ---------------------------------------------------------------------------
-//   �t���O�e�[�u��
+//   フラグテーブル
 //
 static const uint8 ZSPTable[256] = {
     ZF | PF, 0,       0,       PF,      0,       PF,      PF,      0,       0,       PF,
@@ -924,7 +924,7 @@ static const uint8 ZSPTable[256] = {
 };
 
 // ---------------------------------------------------------------------------
-//  �P���ߎ��s
+//  １命令実行
 //
 void Z80C::SingleStep(uint m) {
   reg.rreg++;
@@ -933,7 +933,7 @@ void Z80C::SingleStep(uint m) {
     uint8 b;
     uint w;
 
-      // ���[�e�[�g�V�t�g�n
+      // ローテートシフト系
 
     case 0x07:  // RLCA
       b = (0 != (RegA & 0x80));
@@ -2243,7 +2243,7 @@ void Z80C::SingleStep(uint m) {
       w = Fetch8();
       reg.rreg++;
       switch (w) {
-          // ���o�� ED �n
+          // 入出力 ED 系
 
         // IN r,(c)
         case 0x40:
@@ -2495,7 +2495,7 @@ void Z80C::SingleStep(uint m) {
           OutTestIntr();
           break;
 
-          // �u���b�N�]���n
+          // ブロック転送系
 
         case 0xa0:  // LDI
           Write8(RegDE++, Read8(RegHL++));
@@ -2531,7 +2531,7 @@ void Z80C::SingleStep(uint m) {
           }
           break;
 
-          // �u���b�N�T�[�`�n
+          // ブロックサーチ系
 
         case 0xa1:  // CPI
           CPI();
@@ -2623,7 +2623,7 @@ void Z80C::SingleStep(uint m) {
           CLK(14);
           break;
 
-          // ���ړ�����
+          // 桁移動命令
 
         case 0x6f:  // RLD
         {
@@ -2655,7 +2655,7 @@ void Z80C::SingleStep(uint m) {
           CLK(18);
         } break;
 
-          // ED�n 16 �r�b�g���[�h
+          // ED系 16 ビットロード
 
         // LD (nn),dd
         case 0x43: /*BC*/
@@ -2693,7 +2693,7 @@ void Z80C::SingleStep(uint m) {
           CLK(20);
           break;
 
-          // ED�n 16 �r�b�g���Z
+          // ED系 16 ビット演算
 
         // ADC HL,dd
         case 0x4a: /*BC*/
@@ -2736,7 +2736,7 @@ void Z80C::SingleStep(uint m) {
 }
 
 // ---------------------------------------------------------------------------
-//	CB �n
+//	CB 系
 //
 void Z80C::CodeCB() {
   typedef uint8 (Z80C::*RotFuncPtr)(uint8);
@@ -2849,7 +2849,7 @@ void Z80C::CPD() {
 }
 
 // ---------------------------------------------------------------------------
-//  �t���O�֐� ---------------------------------------------------------------
+//  フラグ関数 ---------------------------------------------------------------
 
 uint8 Z80C::GetCF() {
   if (uf & CF) {
@@ -3045,7 +3045,7 @@ bool Z80C::EnableDump(bool dump) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ԕۑ�
+//	状態保存
 //
 uint IFCALL Z80C::GetStatusSize() { return sizeof(Status); }
 

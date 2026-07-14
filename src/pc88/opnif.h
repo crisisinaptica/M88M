@@ -21,7 +21,7 @@ class PiccoloChip;
 namespace PC8801 {
 class Config;
 // ---------------------------------------------------------------------------
-//	88 �p�� OPN Unit
+//	88 用の OPN Unit
 //
 class OPNIF : public Device, public ISoundSource {
  public:

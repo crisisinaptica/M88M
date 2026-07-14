@@ -19,7 +19,7 @@
 using namespace PC8801;
 
 // ---------------------------------------------------------------------------
-//	�\�z�E�j��
+//	構築・破壊
 //
 Base::Base(const ID& id) : Device(id) {
   port40 = 0;
@@ -29,7 +29,7 @@ Base::Base(const ID& id) : Device(id) {
 Base::~Base() {}
 
 // ---------------------------------------------------------------------------
-//	������
+//	初期化
 //
 bool Base::Init(PC88* pc88) {
   pc = pc88;
@@ -42,7 +42,7 @@ bool Base::Init(PC88* pc88) {
 }
 
 // ---------------------------------------------------------------------------
-//	�X�C�b�`�X�V
+//	スイッチ更新
 //
 void Base::SetSwitch(const Config* cfg) {
   bmode = cfg->basicmode;
@@ -53,7 +53,7 @@ void Base::SetSwitch(const Config* cfg) {
 }
 
 // ---------------------------------------------------------------------------
-//	�肹����
+//	りせっと
 //
 void IOCALL Base::Reset(uint, uint) {
   port40 = 0xc0 + (fv15k ? 2 : 0) + ((dipsw & (1 << 11)) || !autoboot ? 8 : 0);
@@ -61,7 +61,7 @@ void IOCALL Base::Reset(uint, uint) {
   sw31 = ((dipsw >> 5) & 0x3f) | (bmode & 1 ? 0x40 : 0) | (bmode & 0x10 ? 0 : 0x80);
 
   if (bmode & 2) {
-    //	N80���[�h�̂Ƃ���DipSW��Ԃ��悤�ɂ���(Xanadu�΍�)
+    //	N80モードのときもDipSWを返すようにする(Xanadu対策)
     sw30 = ~((bmode & 0x10) >> 3);
   } else {
     sw30 = 0xc0 | ((dipsw << 1) & 0x3e) | (bmode & 0x22 ? 1 : 0);

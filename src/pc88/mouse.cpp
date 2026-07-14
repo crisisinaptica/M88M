@@ -20,7 +20,7 @@
 using namespace PC8801;
 
 // ---------------------------------------------------------------------------
-//	�\�z
+//	構築
 //
 Mouse::Mouse(const ID& id) : Device(id), ui(0) {
   port40 = 0x40;
@@ -36,7 +36,7 @@ Mouse::Mouse(const ID& id) : Device(id), ui(0) {
 Mouse::~Mouse() { RELEASE(ui); }
 
 // ---------------------------------------------------------------------------
-//	������
+//	初期化
 //
 bool Mouse::Init(PC88* pc88) {
   pc = pc88;
@@ -50,7 +50,7 @@ bool Mouse::Connect(IUnk* unk) {
 }
 
 // ---------------------------------------------------------------------------
-//	����
+//	入力
 //
 uint IOCALL Mouse::GetMove(uint) {
   if (!enabled) return 0xff;

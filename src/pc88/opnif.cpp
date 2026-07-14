@@ -33,14 +33,14 @@ using namespace PC8801;
 #define ROMEO_JULIET 0
 
 // ---------------------------------------------------------------------------
-//	�v���X�P�[���̐ݒ�l
-//	static �ɂ���̂́CFMGen �̐����ɂ��C������ OPN ���قȂ�N���b�N��
-//	���邱�Ƃ��o���Ȃ����߁D
+//	プリスケーラの設定値
+//	static にするのは，FMGen の制限により，複数の OPN を異なるクロックに
+//	することが出来ないため．
 //
 int OPNIF::prescaler = 0x2d;
 
 // ---------------------------------------------------------------------------
-//	�����E�j��
+//	生成・破棄
 //
 OPNIF::OPNIF(const ID& id) : Device(id), chip(0), piccolo(0) {
   Log("Hello\n");
@@ -132,7 +132,7 @@ bool IFCALL OPNIF::Connect(ISoundControl* c) {
 }
 
 // ---------------------------------------------------------------------------
-//	�����E�Đ����[�g�ݒ�
+//	合成・再生レート設定
 //
 bool IFCALL OPNIF::SetRate(uint rate) {
   if (rate == 0) {
@@ -153,7 +153,7 @@ void OPNIF::SetFMMixMode(bool mm) {
 }
 
 // ---------------------------------------------------------------------------
-//	����
+//	合成
 //
 void IFCALL OPNIF::Mix(int32* dest, int nsamples) {
   if (enable) opn.Mix(dest, nsamples);
@@ -203,7 +203,7 @@ void IOCALL OPNIF::Reset(uint, uint) {
 }
 
 // ---------------------------------------------------------------------------
-//	���荞��
+//	割り込み
 //
 void OPNIF::OPNUnit::Intr(bool flag) {
   bool prev = intrpending && intrenabled && bus;
@@ -215,7 +215,7 @@ void OPNIF::OPNUnit::Intr(bool flag) {
 }
 
 // ---------------------------------------------------------------------------
-//	���荞�݋��H
+//	割り込み許可？
 //
 inline void OPNIF::OPNUnit::SetIntrMask(bool en) {
   bool prev = intrpending && intrenabled && bus;
@@ -344,7 +344,7 @@ uint IOCALL OPNIF::ReadStatusEx(uint a) {
 }
 
 // ---------------------------------------------------------------------------
-//	�^�C�}�[�X�V
+//	タイマー更新
 //
 void OPNIF::UpdateTimer() {
   scheduler->DelEvent(this);
@@ -356,7 +356,7 @@ void OPNIF::UpdateTimer() {
 }
 
 // ---------------------------------------------------------------------------
-//	�^�C�}�[
+//	タイマー
 //
 void IOCALL OPNIF::TimeEvent(uint e) {
   int currenttime = scheduler->GetTime();
@@ -372,7 +372,7 @@ void IOCALL OPNIF::TimeEvent(uint e) {
 }
 
 // ---------------------------------------------------------------------------
-//	��Ԃ̃T�C�Y
+//	状態のサイズ
 //
 uint IFCALL OPNIF::GetStatusSize() {
   if (enable)
@@ -382,7 +382,7 @@ uint IFCALL OPNIF::GetStatusSize() {
 }
 
 // ---------------------------------------------------------------------------
-//	��ԕۑ�
+//	状態保存
 //
 bool IFCALL OPNIF::SaveStatus(uint8* s) {
   Status* st = (Status*)s;
@@ -400,7 +400,7 @@ bool IFCALL OPNIF::SaveStatus(uint8* s) {
 }
 
 // ---------------------------------------------------------------------------
-//	��ԕ��A
+//	状態復帰
 //
 bool IFCALL OPNIF::LoadStatus(const uint8* s) {
   const Status* st = (const Status*)s;
@@ -455,7 +455,7 @@ bool IFCALL OPNIF::LoadStatus(const uint8* s) {
 }
 
 // ---------------------------------------------------------------------------
-//	�J�E���^�𓯊�
+//	カウンタを同期
 //
 void IOCALL OPNIF::Sync(uint, uint) {
   if (chip) {
