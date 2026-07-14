@@ -12,51 +12,47 @@
 
 #include "types.h"
 
-enum PICCOLO_CHIPTYPE
-{
-    PICCOLO_INVALID = 0,
-    PICCOLO_YMF288,
-    PICCOLO_YM2608,
+enum PICCOLO_CHIPTYPE {
+  PICCOLO_INVALID = 0,
+  PICCOLO_YMF288,
+  PICCOLO_YM2608,
 };
 
-class PiccoloChip
-{
-public:
-    virtual ~PiccoloChip() = default;
-    virtual int  Init(uint)                          { return -1; }
-    virtual void Reset(bool)                         {}
-    virtual bool SetReg(uint32, uint, uint)          { return false; }
-    virtual void SetChannelMask(uint)                {}
-    virtual void SetVolume(int, int)                 {}
+class PiccoloChip {
+ public:
+  virtual ~PiccoloChip() = default;
+  virtual int Init(uint) { return -1; }
+  virtual void Reset(bool) {}
+  virtual bool SetReg(uint32, uint, uint) { return false; }
+  virtual void SetChannelMask(uint) {}
+  virtual void SetVolume(int, int) {}
 };
 
-class Piccolo
-{
-public:
-    enum PICCOLO_ERROR
-    {
-        PICCOLO_SUCCESS = 0,
-        PICCOLOE_UNKNOWN = -32768,
-        PICCOLOE_DLL_NOT_FOUND,
-        PICCOLOE_ROMEO_NOT_FOUND,
-        PICCOLOE_HARDWARE_NOT_AVAILABLE,
-        PICCOLOE_HARDWARE_IN_USE,
-        PICCOLOE_TIME_OUT_OF_RANGE,
-        PICCOLOE_THREAD_ERROR,
-    };
+class Piccolo {
+ public:
+  enum PICCOLO_ERROR {
+    PICCOLO_SUCCESS = 0,
+    PICCOLOE_UNKNOWN = -32768,
+    PICCOLOE_DLL_NOT_FOUND,
+    PICCOLOE_ROMEO_NOT_FOUND,
+    PICCOLOE_HARDWARE_NOT_AVAILABLE,
+    PICCOLOE_HARDWARE_IN_USE,
+    PICCOLOE_TIME_OUT_OF_RANGE,
+    PICCOLOE_THREAD_ERROR,
+  };
 
-    virtual ~Piccolo() = default;
+  virtual ~Piccolo() = default;
 
-    // The portable build never exposes real hardware: GetInstance() returns
-    // null so opnif.cpp's `if (piccolo)` guard skips the entire path.
-    static Piccolo* GetInstance() { return nullptr; }
-    static void     DeleteInstance() {}
+  // The portable build never exposes real hardware: GetInstance() returns
+  // null so opnif.cpp's `if (piccolo)` guard skips the entire path.
+  static Piccolo* GetInstance() { return nullptr; }
+  static void DeleteInstance() {}
 
-    bool   SetLatencyBufferSize(uint)        { return false; }
-    bool   SetMaximumLatency(uint)           { return false; }
-    uint32 GetCurrentTime()                  { return 0; }
-    int    IsDriverBased()                   { return 0; }
+  bool SetLatencyBufferSize(uint) { return false; }
+  bool SetMaximumLatency(uint) { return false; }
+  uint32 GetCurrentTime() { return 0; }
+  int IsDriverBased() { return 0; }
 
-    virtual int  GetChip(PICCOLO_CHIPTYPE, PiccoloChip**) { return -1; }
-    virtual void SetReg(uint, uint) {}
+  virtual int GetChip(PICCOLO_CHIPTYPE, PiccoloChip**) { return -1; }
+  virtual void SetReg(uint, uint) {}
 };

@@ -9,22 +9,22 @@
 // ----------------------------------------------------------------------------
 #pragma once
 
-#include <stdio.h>
+#include <assert.h>
+#include <math.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
-#include <assert.h>
 #include <time.h>
 
+#include <algorithm>
 #include <map>
 #include <string>
-#include <vector>
 #include <utility>
-#include <algorithm>
+#include <vector>
 
 #include "types.h"
 
-using std::min;
 using std::max;
+using std::min;
 using std::swap;

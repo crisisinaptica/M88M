@@ -12,27 +12,26 @@
 
 #include <mutex>
 
-class CriticalSection
-{
-public:
-    class Lock
-    {
-        CriticalSection& cs;
-    public:
-        Lock(CriticalSection& c) : cs(c) { cs.lock(); }
-        ~Lock() { cs.unlock(); }
-        Lock(const Lock&) = delete;
-        Lock& operator=(const Lock&) = delete;
-    };
+class CriticalSection {
+ public:
+  class Lock {
+    CriticalSection& cs;
 
-    CriticalSection() = default;
-    ~CriticalSection() = default;
+   public:
+    Lock(CriticalSection& c) : cs(c) { cs.lock(); }
+    ~Lock() { cs.unlock(); }
+    Lock(const Lock&) = delete;
+    Lock& operator=(const Lock&) = delete;
+  };
 
-    void lock()   { mutex_.lock(); }
-    void unlock() { mutex_.unlock(); }
+  CriticalSection() = default;
+  ~CriticalSection() = default;
 
-private:
-    std::recursive_mutex mutex_;
+  void lock() { mutex_.lock(); }
+  void unlock() { mutex_.unlock(); }
+
+ private:
+  std::recursive_mutex mutex_;
 };
 
 #endif

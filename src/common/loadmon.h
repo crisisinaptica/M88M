@@ -10,4 +10,4 @@
 #pragma once
 
 #define LOADBEGIN(a) ((void)0)
-#define LOADEND(a)   ((void)0)
+#define LOADEND(a) ((void)0)

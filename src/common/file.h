@@ -10,61 +10,61 @@
 // ----------------------------------------------------------------------------
 #pragma once
 
-#include "types.h"
 #include <stdio.h>
+
 #include <string>
 
-class FileIO
-{
-public:
-    enum Flags
-    {
-        open     = 0x000001,
-        readonly = 0x000002,
-        create   = 0x000004,
-    };
+#include "types.h"
 
-    enum SeekMethod
-    {
-        begin = 0, current = 1, end = 2,
-    };
+class FileIO {
+ public:
+  enum Flags {
+    open = 0x000001,
+    readonly = 0x000002,
+    create = 0x000004,
+  };
 
-    enum Error
-    {
-        success = 0,
-        file_not_found,
-        sharing_violation,
-        unknown = -1,
-    };
+  enum SeekMethod {
+    begin = 0,
+    current = 1,
+    end = 2,
+  };
 
-    FileIO();
-    FileIO(const char* filename, uint flg = 0);
-    virtual ~FileIO();
+  enum Error {
+    success = 0,
+    file_not_found,
+    sharing_violation,
+    unknown = -1,
+  };
 
-    bool  Open(const char* filename, uint flg = 0);
-    bool  CreateNew(const char* filename);
-    bool  Reopen(uint flg = 0);
-    void  Close();
-    Error GetError() { return error_; }
+  FileIO();
+  FileIO(const char* filename, uint flg = 0);
+  virtual ~FileIO();
 
-    int32 Read(void* dest, int32 len);
-    int32 Write(const void* src, int32 len);
-    bool  Seek(int32 fpos, SeekMethod method);
-    int32 Tellp();
-    bool  SetEndOfFile();
+  bool Open(const char* filename, uint flg = 0);
+  bool CreateNew(const char* filename);
+  bool Reopen(uint flg = 0);
+  void Close();
+  Error GetError() { return error_; }
 
-    uint  GetFlags() { return flags_; }
-    void  SetLogicalOrigin(int32 origin) { lorigin_ = (uint32)origin; }
+  int32 Read(void* dest, int32 len);
+  int32 Write(const void* src, int32 len);
+  bool Seek(int32 fpos, SeekMethod method);
+  int32 Tellp();
+  bool SetEndOfFile();
 
-    static std::string ResolvePathCaseInsensitive(const std::string& path);
+  uint GetFlags() { return flags_; }
+  void SetLogicalOrigin(int32 origin) { lorigin_ = (uint32)origin; }
 
-private:
-    FileIO(const FileIO&);
-    const FileIO& operator=(const FileIO&);
+  static std::string ResolvePathCaseInsensitive(const std::string& path);
 
-    FILE*  fp_;
-    uint   flags_;
-    uint32 lorigin_;
-    Error  error_;
-    char   path_[MAX_PATH];
+ private:
+  FileIO(const FileIO&);
+  const FileIO& operator=(const FileIO&);
+
+  FILE* fp_;
+  uint flags_;
+  uint32 lorigin_;
+  Error error_;
+  char path_[MAX_PATH];
 };

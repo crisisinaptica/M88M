@@ -1,32 +1,33 @@
 #pragma once
 
-#include "device.h"
 #include <cstdint>
+
+#include "device.h"
 
 class IOBus;
 
 class KeyInput : public Device {
-public:
-    KeyInput();
-    virtual ~KeyInput();
+ public:
+  KeyInput();
+  virtual ~KeyInput();
 
-    // IDevice implementation
-    const Descriptor* IFCALL GetDesc() const override;
-    uint IFCALL GetStatusSize() override { return 0; }
-    bool IFCALL LoadStatus(const uint8* status) override { return true; }
-    bool IFCALL SaveStatus(uint8* status) override { return true; }
+  // IDevice implementation
+  const Descriptor* IFCALL GetDesc() const override;
+  uint IFCALL GetStatusSize() override { return 0; }
+  bool IFCALL LoadStatus(const uint8* status) override { return true; }
+  bool IFCALL SaveStatus(uint8* status) override { return true; }
 
-    // IO Handlers
-    uint IOCALL In(uint port);
+  // IO Handlers
+  uint IOCALL In(uint port);
 
-    void Update();
-    bool Init(IOBus* bus);
+  void Update();
+  bool Init(IOBus* bus);
 
-private:
-    uint8_t matrix[16];
-    bool capsLockState;
-    bool kanaLockState;
+ private:
+  uint8_t matrix[16];
+  bool capsLockState;
+  bool kanaLockState;
 
-    static const Descriptor descriptor;
-    static const InFuncPtr indef[];
+  static const Descriptor descriptor;
+  static const InFuncPtr indef[];
 };

@@ -7,89 +7,84 @@
 #pragma once
 
 #include "device.h"
+#include "lpf.h"
 #include "sndbuf2.h"
 #include "srcbuf.h"
-#include "lpf.h"
 
 // ---------------------------------------------------------------------------
 
 class PC88;
 class Scheduler;
 
-namespace PC8801
-{
+namespace PC8801 {
 class Sound;
 class Config;
 
-class Sound 
-: public Device, public ISoundControl, protected SoundSourceL
-{
-public:
-	Sound();
-	~Sound();
-	
-	bool Init(PC88* pc, uint rate, int bufsize);
-	void Cleanup();	
-	
-	void IOCALL Reset(uint = 0, uint = 0);
-	void ApplyConfig(const Config* config);
-	bool SetRate(uint rate, int bufsize);
+class Sound : public Device, public ISoundControl, protected SoundSourceL {
+ public:
+  Sound();
+  ~Sound();
 
-	void IOCALL UpdateCounter(uint);
-	
-	bool IFCALL Connect(ISoundSource* src);
-	bool IFCALL Disconnect(ISoundSource* src);
-	bool IFCALL Update(ISoundSource* src=0);
-	int  IFCALL GetSubsampleTime(ISoundSource* src);
+  bool Init(PC88* pc, uint rate, int bufsize);
+  void Cleanup();
 
-	void FillWhenEmpty(bool f) { soundbuf.FillWhenEmpty(f); }
+  void IOCALL Reset(uint = 0, uint = 0);
+  void ApplyConfig(const Config* config);
+  bool SetRate(uint rate, int bufsize);
 
-	SoundSource* GetSoundSource() { return &soundbuf; }
+  void IOCALL UpdateCounter(uint);
 
-	int		Get(Sample* dest, int size);
-	int		Get(SampleL* dest, int size);
-	ulong	GetRate() { return mixrate; }
-	int		GetChannels() { return 2; }
-	
-	int		GetAvail() { return INT_MAX; }
+  bool IFCALL Connect(ISoundSource* src);
+  bool IFCALL Disconnect(ISoundSource* src);
+  bool IFCALL Update(ISoundSource* src = 0);
+  int IFCALL GetSubsampleTime(ISoundSource* src);
 
-	const Descriptor* IFCALL GetDesc() const { return &descriptor; }
+  void FillWhenEmpty(bool f) { soundbuf.FillWhenEmpty(f); }
 
-protected:
-	uint mixrate;
-	uint samplingrate;		// �T���v�����O���[�g
-	uint rate50;			// samplingrate / 50
+  SoundSource* GetSoundSource() { return &soundbuf; }
 
-private:
-	struct SSNode
-	{
-		ISoundSource* ss;
-		SSNode* next;
-	};
+  int Get(Sample* dest, int size);
+  int Get(SampleL* dest, int size);
+  ulong GetRate() { return mixrate; }
+  int GetChannels() { return 2; }
 
-//	SoundBuffer2 soundbuf;
-	SamplingRateConverter soundbuf;
+  int GetAvail() { return INT_MAX; }
 
-	PC88* pc;
-	
-	int32* mixingbuf;
-	int buffersize;
-	
-	uint32 prevtime;
-	uint32 cfgflg;
-	int tdiff;
-	uint mixthreshold;
+  const Descriptor* IFCALL GetDesc() const { return &descriptor; }
 
-	bool enabled;
-	
-	IIR_LPF lpf[2];
-	
-	SSNode* sslist;
-	CriticalSection cs_ss;
+ protected:
+  uint mixrate;
+  uint samplingrate;  // �T���v�����O���[�g
+  uint rate50;        // samplingrate / 50
 
-	static const Descriptor descriptor;
-	static const OutFuncPtr outdef[];
+ private:
+  struct SSNode {
+    ISoundSource* ss;
+    SSNode* next;
+  };
+
+  //	SoundBuffer2 soundbuf;
+  SamplingRateConverter soundbuf;
+
+  PC88* pc;
+
+  int32* mixingbuf;
+  int buffersize;
+
+  uint32 prevtime;
+  uint32 cfgflg;
+  int tdiff;
+  uint mixthreshold;
+
+  bool enabled;
+
+  IIR_LPF lpf[2];
+
+  SSNode* sslist;
+  CriticalSection cs_ss;
+
+  static const Descriptor descriptor;
+  static const OutFuncPtr outdef[];
 };
 
-}
-
+}  // namespace PC8801
